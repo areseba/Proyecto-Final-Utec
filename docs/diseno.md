@@ -111,12 +111,10 @@ Se realizarán revisiones para comprobar:
 •	Que las respuestas estén respaldadas por fuentes de la base de conocimiento.
 •	Que los errores técnicos se registren correctamente.
 •	Que los resultados de las pruebas coincidan con lo esperado.
-•   Que la inteligencia artificial no genere información inventada o sin respaldo.
 •   Que las consultas ambiguas o con información insuficiente se deriven correctamente a revisión humana.
 •   Que se respete la privacidad y la seguridad de la información procesada.
 •   Que las respuestas sean objetivas y no contengan contenido discriminatorio.
-
-Que la inteligencia artificial respete los límites y las instrucciones establecidos por el equipo.
+    Que la inteligencia artificial respete los límites y las instrucciones establecidos por el equipo.
 Los cambios importantes, las dificultades encontradas y las decisiones del equipo se registrarán en docs/bitacora.md.
 La distribución de tareas podrá modificarse según los avances y las necesidades que aparezcan durante el desarrollo.
 
