@@ -78,3 +78,29 @@ Los integrantes revisarán el trabajo de los demás para detectar errores, propo
 - Preparar el entorno de trabajo.
 - Actualizar esta bitácora después de cada sesión importante.
 
+### Sesión 3
+
+- Fecha y participantes: 03/12/2026. Daniel Gallo, Sebastián Arellano y Pedro Leites.
+
+- Propósito de la sesión: Preparar y verificar el entorno local de desarrollo para comenzar a construir y probar el workflow del sistema.
+
+- Cambios realizados y evidencia asociada:
+
+    - Se verificó que Python es superior 3.11 y está instalado.
+    - Se comprobó que Docker y Docker Compose están disponibles.
+    - Se inició n8n utilizando el archivo compose.yaml del starter mediante el comando docker compose up -d.
+    - Se comprobó que el contenedor de n8n se encuentra funcionando correctamente mediante docker compose ps.
+    - Se creó la cuenta local de n8n y se accedió al editor de workflows.
+    - Se configuró y guardó la credencial de Google Gemini en n8n.
+    - Se seleccionó el modelo gemini-3.5-flash-lite.
+    - Se verificó que el archivo knowledge_base.md está disponible y tiene permisos de lectura dentro del contenedor, en la ruta /files/knowledge/knowledge_base.md.
+
+- Decisiones y motivos: Se decidió utilizar el entorno proporcionado por el starter, manteniendo Docker Compose para ejecutar n8n y utilizando la credencial de Gemini desde el propio workflow. Se verificó el acceso a la documentación institucional para asegurar que estará disponible durante el procesamiento de las consultas.
+
+- Dificultades y cómo se investigaron: Surgieron dificultes en hardware por determinados recursos de algunos equipos, eso trajo demoras en determinadas ejecuciones como ser Docker con  n8n,  además tuvimos algunas dudas para encontrar las opciones de configuración de credenciales en n8n. Se resolvieron explorando el editor y seleccionando la acción correspondiente. También se utilizó el comando de Git Bash para comprobar que la documentación institucional estuviera disponible dentro del contenedor de n8n.
+
+- Uso de IA o ayuda externa y cómo se verificó: Se utilizó la IA revisar el documento generado. El equipo comprobó que el contenido reflejo las decisiones tomadas.
+
+- Material generado que se corrigió o descartó y motivo: No fue necesario modificar el archivo compose.yaml ni realizar cambios en la configuración inicial del starter, ya que los servicios se iniciaron correctamente y la documentación quedó accesible.
+
+- Próximos pasos y responsables: Comenzar el desarrollo del programa que leerá las consultas, las enviará a n8n y conservará sus resultados entre ejecuciones.
