@@ -104,3 +104,35 @@ Los integrantes revisarán el trabajo de los demás para detectar errores, propo
 - Material generado que se corrigió o descartó y motivo: No fue necesario modificar el archivo compose.yaml ni realizar cambios en la configuración inicial del starter, ya que los servicios se iniciaron correctamente y la documentación quedó accesible.
 
 - Próximos pasos y responsables: Comenzar el desarrollo del programa que leerá las consultas, las enviará a n8n y conservará sus resultados entre ejecuciones.
+
+### Sesión 4
+
+- Fecha y participantes: 04/12/2026. Daniel Gallo, Sebastián Arellano y Pedro Leites.
+
+- Propósito de la sesión: Comenzar la implementación del archivoprocesador Python, analizar su flujo de ejecución y comprender cómo se organizarán sus diferentes responsabilidades y componentes.
+
+- Cambios realizados y evidencia asociada:
+
+    - Se creó el archivo local config.json a partir de config.example.json, conservando los parámetros de configuración proporcionados por el starter.
+
+    - Se comprobó que config.json está excluido del seguimiento de Git mediante las reglas establecidas en .gitignore, evitando publicar la configuración local en GitHub.
+
+    - Se investigó el flujo de ejecución que deberá seguir el procesador (processor.py), desde la lectura de las consultas hasta el envío a n8n y la persistencia de los resultados.
+
+    - Se analizó la estructura de los archivos JSON y la forma de importarlos y leerlos desde Python utilizando el módulo json.
+
+    - Se comenzó a desarrollar una primera versión de processor.py, incorporando los imports necesarios para trabajar con JSON, rutas y manejo de errores, además de la importación de la función call_n8n y la excepción WebhookError proporcionadas en http_client.py.
+
+    - Se definieron conjuntos de valores permitidos para las categorías y las fuentes de las respuestas, así como los campos obligatorios que deberá contener el JSON devuelto por n8n.
+
+    - Se implementó una primera función auxiliar, cargar_json(), encargada de abrir un archivo con codificación UTF-8 y devolver su contenido mediante json.load().
+
+- Decisiones y motivos: Se decidió mantener config.json como archivo de configuración local, sin incorporarlo al repositorio público. También se comenzó a organizar el procesador teniendo en cuenta el contrato establecido en la especificación técnica, definiendo desde el inicio las categorías, las fuentes y los campos que deberán validarse. Se tomó como referencia la documentación y las instrucciones compartidas por los profesores para orientar la implementación.
+
+- Dificultades y cómo se investigaron: Fue necesario comprender cómo organizar el flujo de ejecución y cómo interactúan los distintos componentes del programa. También se investigó el funcionamiento de la importación de módulos, la lectura de archivos JSON y el uso de rutas mediante pathlib. Para resolver estas dudas se revisó el código proporcionado en el starter, la documentación técnica y los ejemplos disponibles.
+
+- Uso de IA o ayuda externa y cómo se verificó: Se utilizó la IA como apoyo para comprender el flujo del programa, analizar la organización del código y aclarar conceptos relacionados con la lectura de JSON y la utilización de módulos de Python. También se tomó como referencia la documentación compartida por los profesores. El equipo revisó las propuestas y las contrastó con la especificación técnica y los archivos existentes del proyecto.
+
+- Material generado que se corrigió o descartó y motivo: Se analizaron distintas alternativas para organizar el código del archivo processor.py. Se consideró una estructura concentrada en un único archivo y otra con módulos separados por responsabilidad. Se tomó como referencia una propuesta de arquitectura modular para orientar el desarrollo y facilitar la comprensión, el mantenimiento y las pruebas de los componentes. La implementación actual corresponde a una primera versión y continuará evolucionando.
+
+- Próximos pasos y responsables: Continuar con el desarrollo del procesador en Python (separando las responsabilñlidades en diferentes archivos), completar las funciones de lectura de configuración y consultas, implementar la carga y persistencia de estados y desarrollar la validación de las respuestas recibidas desde n8n. Luego se integrarán los componentes y se realizarán pruebas de funcionamiento.
