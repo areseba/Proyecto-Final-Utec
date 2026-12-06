@@ -5,7 +5,7 @@
 Integrantes
 
 - Daniel Gallo
-- Sebastián Arellno
+- Sebastián Arellano
 - Pedro Leites
 
 ## Organización y responsabilidades
@@ -135,4 +135,30 @@ Los integrantes revisarán el trabajo de los demás para detectar errores, propo
 
 - Material generado que se corrigió o descartó y motivo: Se analizaron distintas alternativas para organizar el código del archivo processor.py. Se consideró una estructura concentrada en un único archivo y otra con módulos separados por responsabilidad. Se tomó como referencia una propuesta de arquitectura modular para orientar el desarrollo y facilitar la comprensión, el mantenimiento y las pruebas de los componentes. La implementación actual corresponde a una primera versión y continuará evolucionando.
 
-- Próximos pasos y responsables: Continuar con el desarrollo del procesador en Python (separando las responsabilñlidades en diferentes archivos), completar las funciones de lectura de configuración y consultas, implementar la carga y persistencia de estados y desarrollar la validación de las respuestas recibidas desde n8n. Luego se integrarán los componentes y se realizarán pruebas de funcionamiento.
+- Próximos pasos y responsables: Continuar con el desarrollo del procesador en Python (separando las responsabilidades en diferentes archivos), completar las funciones de lectura de configuración y consultas, implementar la carga y persistencia de estados y desarrollar la validación de las respuestas recibidas desde n8n. Luego se integrarán los componentes y se realizarán pruebas de funcionamiento.
+
+### Sesión 5
+
+- Fecha y participantes: 05/12/2026. Daniel Gallo, Sebastián Arellano y Pedro Leites.
+
+- Propósito de la sesión: Continuar con la implementación del procesador Python, desarrollando las funciones necesarias para guardar los estados de las consultas, validar las respuestas recibidas desde n8n y registrar los errores.
+
+- Cambios realizados y evidencia asociada:
+
+    - Se implementó la función guardar_estado(), encargada de almacenar el diccionario de estados en un archivo JSON mediante un archivo temporal.
+
+    - Se implementó la función validar_respuesta(), encargada de comprobar los campos obligatorios, los tipos de datos, el identificador, las categorías, los estados, las fuentes y la coherencia de las respuestas recibidas desde n8n.
+
+    - Se implementó la función registrar_error(), encargada de registrar el estado error y su motivo en el diccionario de estados, permitiendo identificar las consultas que deberán volver a procesarse.
+
+    - Se realizaron comprobaciones de sintaxis y pruebas individuales de las funciones del procesador.
+
+- Decisiones y motivos: Se decidió utilizar un archivo temporal para reducir el riesgo de pérdida o corrupción de los resultados durante la escritura. También se decidió validar las respuestas antes de almacenarlas y diferenciar los errores técnicos o de validación de los estados resolved y needs_review. Se optó por trabajar en una rama independiente para facilitar la revisión entre pares mediante un Pull Request.
+
+- Dificultades y cómo se investigaron: Durante la implementación se detectó un error de sintaxis. Se utilizó el comando python -m py_compile processor.py para identificar el problema y se revisó el código para corregirlo. También se realizaron pruebas individuales para comprender el comportamiento de las funciones ante diferentes situaciones.
+
+- Uso de IA o ayuda externa y cómo se verificó: Se utilizó la IA como apoyo para comprender el código, analizar el funcionamiento de las funciones, identificar errores y preparar las pruebas. Se realizaron comprobaciones mediante Python para verificar el comportamiento del código. Se tuvo en cuenta que la validación de la estructura de las respuestas no garantiza por sí sola la veracidad de la información generada por Gemini.
+
+- Material generado que se corrigió o descartó y motivo: Se corrigieron errores de sintaxis y se incorporaron comprobaciones adicionales de los tipos de datos de las categorías y los estados para evitar errores inesperados durante la validación de las respuestas.
+
+- Próximos pasos y responsables: Continuar con el desarrollo del archivo processor.py, implementando la lectura de la configuración y de las consultas almacenadas en la carpeta inbox, así como la carga de los estados guardados en ejecuciones anteriores. Integrar las funciones desarrolladas con call_n8n(), establecer el flujo principal de procesamiento de las consultas y definir la lógica de reintento para aquellas que se encuentren en estado error.
