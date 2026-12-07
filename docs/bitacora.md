@@ -190,3 +190,31 @@ Los integrantes revisarán el trabajo de los demás para detectar errores, propo
 - Material generado que se corrigió o descartó y motivo: Se revisó y amplió el archivo `processor.py`, incorporando el flujo principal de ejecución y controles adicionales para archivos y configuraciones faltantes. Se corrigieron detalles de implementación para que los errores puedan registrarse sin interrumpir innecesariamente el procesamiento de las demás consultas.
 
 - Próximos pasos y responsables: Continuar con la creación y configuración del workflow de n8n, incluyendo el Webhook de recepción de consultas, el acceso a la base documental y la integración con Gemini. Posteriormente, probar la comunicación completa entre Python y n8n, verificar las respuestas generadas y comprobar el funcionamiento de los estados `resolved`, `needs_review` y `error`. El equipo continuará con la integración y revisión conjunta del proyecto.
+
+### Sesión 7
+
+- Fecha y participantes: 07/12/2026. Daniel Gallo participo por WhatsApp ya que se le complico participar online, Sebastián Arellano y Pedro Leites.
+
+- Propósito de la sesión: Continuar con la implementación del workflow de n8n, completar la integración de sus nodos y comprobar la comunicación entre el Webhook, la base de conocimiento y el modelo Gemini.
+
+- Cambios realizados y evidencia asociada:
+
+    - Se completó la configuración del nodo Webhook para recibir consultas mediante el método POST, utilizando la ruta consultas.
+    - Se configuró el Webhook para responder cuando finaliza el último nodo del workflow, devolviendo el primer elemento en formato JSON.
+    - Se completó la conexión de los nodos del workflow: Webhook, Read/Write Files from Disk, Extract From File, Edit Fields, Google Gemini y Code.
+    - Se verificó el acceso de n8n al archivo knowledge/knowledge_base.md dentro del contenedor Docker, comprobando su existencia en /files/knowledge/knowledge_base.md.
+    - Se comprobó individualmente el funcionamiento de la lectura del archivo, la extracción de su contenido y la preparación de los campos de entrada.
+    - Se verificó que Gemini recibe la pregunta y la base de conocimiento, y genera una respuesta estructurada con los campos id, category, status, answer, reason y sources.
+    - Se completó la configuración del nodo Code para convertir la respuesta de Gemini en un objeto JSON con los seis campos requeridos por el procesador Python.
+    - Se realizó una prueba de integración completa mediante el Webhook de prueba (/webhook-test/consultas), enviando una consulta con identificador prueba3.
+    - Se comprobó que el workflow ejecuta correctamente todos sus nodos y devuelve una respuesta JSON válida, con estado resolved y la fuente institucion.
+
+- Decisiones y motivos: Se decidió mantener la lectura de la base de conocimiento dentro del contenedor Docker mediante la ruta /files/knowledge/knowledge_base.md. También se mantuvo la configuración del Webhook para responder al finalizar el último nodo, evitando incorporar un nodo adicional de respuesta. Se verificó cada etapa individualmente antes de realizar la prueba completa, para facilitar la identificación de posibles errores.
+
+- Dificultades y cómo se investigaron: Durante las pruebas se observó que inicialmente el Webhook devolvía únicamente los datos originales recibidos y los demás nodos no mostraban ejecución. Se investigó el funcionamiento de cada nodo por separado y se comprobó que todos procesaban correctamente la información. Posteriormente, se realizó una nueva prueba desde el Webhook y se consiguió ejecutar el flujo completo. 
+
+- Uso de IA o ayuda externa y cómo se verificó: Se utilizó la IA como apoyo para configurar los nodos de n8n, comprender el funcionamiento del Webhook, revisar las expresiones y comprobar el formato de los datos intercambiados. Las sugerencias se verificaron mediante ejecuciones individuales de los nodos y una prueba completa con curl, comprobando que la respuesta obtenida coincidiera con los seis campos definidos para el contrato entre n8n y Python.
+
+- Material generado que se corrigió o descartó y motivo: Se revisó la configuración de los nodos de lectura, extracción, edición de campos, Gemini y Code. También se verificó la ruta de acceso a la base documental dentro de Docker. No fue necesario modificar el archivo de conocimiento ni la estructura principal del proyecto.
+
+- Próximos pasos y responsables: Activar o publicar el workflow de n8n y comprobar el funcionamiento del Webhook de producción (http://127.0.0.1:5678/webhook/consultas). Posteriormente, realizar la integración con processor.py, ejecutar las consultas almacenadas en inbox y verificar el registro de los estados resolved, needs_review y error. El equipo continuará con las pruebas de integración y la revisión general del sistema.
