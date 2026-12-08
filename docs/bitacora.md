@@ -218,3 +218,43 @@ Los integrantes revisarán el trabajo de los demás para detectar errores, propo
 - Material generado que se corrigió o descartó y motivo: Se revisó la configuración de los nodos de lectura, extracción, edición de campos, Gemini y Code. También se verificó la ruta de acceso a la base documental dentro de Docker. No fue necesario modificar el archivo de conocimiento ni la estructura principal del proyecto.
 
 - Próximos pasos y responsables: Activar o publicar el workflow de n8n y comprobar el funcionamiento del Webhook de producción (http://127.0.0.1:5678/webhook/consultas). Posteriormente, realizar la integración con processor.py, ejecutar las consultas almacenadas en inbox y verificar el registro de los estados resolved, needs_review y error. El equipo continuará con las pruebas de integración y la revisión general del sistema.
+
+### Sesión 8
+
+- Fecha y participantes: 08/12/2026. Daniel Gallo, Sebastián Arellano y Pedro Leites.
+
+- Propósito de la sesión: Completar la integración entre el procesador Python y el workflow de n8n, optimizar el tiempo de procesamiento de las consultas y mejorar el prompt utilizado por Gemini para obtener respuestas más precisas y una clasificación coherente con los criterios establecidos en el proyecto.
+
+- Cambios realizados y evidencia asociada:
+
+    - Se corrigió la conexión entre Python y n8n mediante la publicación del workflow. Se identificó que se estaba utilizando una URL de prueba (/webhook-test/consultas) en las comprobaciones realizadas desde la terminal con el comando curl, mientras que el archivo config.json debía utilizar la URL del Webhook de producción.
+
+    - Se actualizó la configuración de config.json con la dirección http://localhost:5678/webhook/consultas, utilizando el método HTTP POST.
+
+    - Se comprobó que el procesador Python puede comunicarse correctamente con n8n y ejecutar las consultas almacenadas en la carpeta inbox.
+
+    - Se verificó que los resultados de las consultas se almacenan correctamente en el archivo data/state.json, incluyendo las respuestas generadas y sus respectivos estados.
+
+    - Se publicó el workflow de n8n y se exportó su configuración en formato JSON, incorporando el archivo workflow.json a la carpeta del proyecto para conservar una copia de la implementación.
+
+    - Se optimizó la función procesar_consultas() para reducir el tiempo total de ejecución. La implementación original demoraba aproximadamente 2 minutos en procesar las 12 consultas, mientras que la nueva versión permite procesar tres consultas simultáneamente, reduciendo el tiempo total a aproximadamente entre 30 y 40 segundos.
+
+    - Se incorporó la medición de tiempos mediante el módulo time de Python, agregando información sobre la duración individual del procesamiento de cada consulta y el tiempo total de ejecución.
+
+    - Se revisó y mejoró el prompt utilizado por Gemini para reducir errores en la interpretación de la información de la base de conocimiento y mejorar la clasificación de las respuestas.
+
+    - Se detectaron inconsistencias relacionadas con los plazos y horarios. En particular, en la consulta 2, Gemini interpretaba incorrectamente un intervalo comprendido entre las 19 y las 21 horas, generando respuestas que indicaban un horario de 19 a 19.
+
+    - Se analizaron también las consultas 9 y 11, en las que se observaron diferencias en la clasificación de los resultados entre resolved y needs_review, dependiendo de la ejecución y del prompt utilizado.
+
+    - Se consultó con el profesor/tutor Ignacio y se estableció como criterio que las consultas cuya información no se encuentre en la base de conocimiento deben clasificarse como needs_review.
+
+- Decisiones y motivos: Se decidió utilizar el Webhook de producción para la comunicación entre Python y n8n, manteniendo la URL correspondiente en config.json. También se resolvió conservar una copia exportada del workflow en el repositorio para facilitar su respaldo y revisión. Se optó por procesar las consultas en grupos de tres simultáneamente, ya que las pruebas demostraron una reducción considerable del tiempo de ejecución. Además, se incorporó la medición de tiempos para disponer de información objetiva que permita evaluar futuras optimizaciones. En cuanto a la clasificación, se estableció que cuando una consulta no pueda responderse por falta de información en la base de conocimiento, su estado será needs_review, evitando marcar como resueltas consultas cuya respuesta no esté suficientemente fundamentada.
+
+- Dificultades y cómo se investigaron: La principal dificultad inicial fue el error HTTP 404 que se obtenía al ejecutar el programa, debido a que se estaba utilizando una dirección de Webhook de prueba en lugar de la dirección de producción correspondiente al workflow publicado. Para identificar el problema se contó con la ayuda del profesor/tutor Javier, quien orientó al equipo en la comprobación de la URL, el método HTTP POST y el funcionamiento del Webhook. También se detectaron dificultades en las respuestas generadas por Gemini, principalmente en la interpretación de intervalos horarios y en la clasificación de determinadas consultas. Para investigar estos comportamientos se compararon los resultados obtenidos en diferentes ejecuciones y se revisaron las respuestas en relación con la información disponible en la base de conocimiento. Se consultó con el profesor/tutor Ignacio para definir un criterio uniforme de clasificación.
+
+- Uso de IA o ayuda externa y cómo se verificó: Se utilizó la IA como apoyo para desarrollar y revisar la optimización del algoritmo de procesamiento concurrente, así como para analizar posibles mejoras en el prompt de Gemini. También se utilizó para comparar los diferentes resultados obtenidos en los archivos JSON y las respuestas generadas a partir de distintas versiones del prompt. Las propuestas se verificaron mediante ejecuciones del procesador, mediciones de tiempo y comparación de los resultados almacenados en data/state.json con la información de la base de conocimiento. Además, se contó con la orientación de los profesores/tutores Javier e Ignacio para resolver problemas de integración y establecer criterios de clasificación.
+
+- Material generado que se corrigió o descartó y motivo: Se corrigió la configuración de la URL del Webhook en config.json, sustituyendo la dirección de prueba por la de producción. Se actualizó la implementación de procesar_consultas() para incorporar el procesamiento simultáneo de tres consultas y la medición de tiempos. También se realizaron distintas modificaciones y pruebas sobre el prompt de Gemini, descartando o ajustando formulaciones que no permitían interpretar correctamente los intervalos horarios o que producían inconsistencias en la clasificación de las consultas 9 y 11. Finalmente, se incorporó el archivo workflow.json con la configuración exportada del workflow publicado.
+
+- Próximos pasos y responsables: Continuar mejorando el prompt de Gemini para garantizar que las consultas que no puedan responderse por falta de información en la base de conocimiento se clasifiquen como needs_review. También se deberá contemplar el caso de consultas que contengan varias preguntas, estableciendo que si alguna de ellas no puede responderse por falta de información, el resultado general sea needs_review. Se buscará que el prompt sea adaptable a diferentes bases de conocimiento y contextos, sin depender exclusivamente de la información de Centro Horizonte. Por otra parte, se continuará mejorando el workflow de n8n para evitar que la base de conocimiento se lea nuevamente por cada consulta, buscando que se cargue una sola vez y que su contenido pueda reutilizarse durante todo el procesamiento. El equipo trabajará conjuntamente en estos ajustes, realizando pruebas y comparando los resultados para verificar su funcionamiento.
