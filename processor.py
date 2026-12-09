@@ -1,7 +1,9 @@
 """Procesa las consultas del Centro Horizonte mediante n8n."""
 
 import sys
+import time
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 try:
     from http_client import call_n8n, WebhookError
@@ -21,8 +23,90 @@ from utils import (
 )
 
 
+def procesar_archivo(archivo, webhook_url):
+    """Envía una consulta a n8n y mide sus tiempos."""
+
+    inicio_consulta = time.perf_counter()
+
+    tiempo_n8n = 0.0
+    tiempo_validacion = 0.0
+
+    identificador = archivo.stem
+
+    try:
+        # Leemos el contenido del archivo.
+        pregunta = archivo.read_text(encoding="utf-8").strip()
+
+        if not pregunta:
+            raise ValueError(
+                "El archivo contiene una consulta vacía."
+            )
+
+        # Preparamos los datos para enviar a n8n.
+        payload = {
+            "id": identificador,
+            "question": pregunta,
+        }
+
+        # Medimos el tiempo que demora n8n en responder.
+        inicio_n8n = time.perf_counter()
+
+        try:
+            respuesta = call_n8n(webhook_url, payload)
+        finally:
+            tiempo_n8n = time.perf_counter() - inicio_n8n
+
+        # Medimos el tiempo de validación de Python.
+        inicio_validacion = time.perf_counter()
+
+        try:
+            validar_respuesta(respuesta, identificador)
+        finally:
+            tiempo_validacion = (
+                time.perf_counter() - inicio_validacion
+            )
+
+        tiempo_total = time.perf_counter() - inicio_consulta
+
+        return (
+            identificador,
+            respuesta,
+            None,
+            tiempo_total,
+            tiempo_n8n,
+            tiempo_validacion,
+        )
+
+    except (
+        OSError,
+        UnicodeError,
+        WebhookError,
+        ValueError,
+        TypeError,
+    ) as error:
+
+        tiempo_total = time.perf_counter() - inicio_consulta
+
+        return (
+            identificador,
+            None,
+            error,
+            tiempo_total,
+            tiempo_n8n,
+            tiempo_validacion,
+        )
+
+
 def procesar_consultas():
     """Lee, envía, valida y guarda las consultas."""
+
+    # Iniciamos el contador general.
+    inicio_programa = time.perf_counter()
+
+    # Acumuladores de tiempos.
+    tiempos_consultas = []
+    tiempo_total_n8n = 0.0
+    tiempo_total_validacion = 0.0
 
     ruta_config = (
         Path(sys.argv[1]) if len(sys.argv) > 1 else Path("config.json")
@@ -118,75 +202,166 @@ def procesar_consultas():
 
     print(f"Se encontraron {len(archivos)} consultas.")
 
-    # Procesamos cada consulta.
-    for archivo in archivos:
-        identificador = archivo.stem
+    # Configuramos la concurrencia.
+    max_workers = 3
 
-        estado_anterior = estados.get(identificador)
+    print(
+        f"Procesando consultas con un máximo de "
+        f"{max_workers} trabajadores simultáneos."
+    )
 
-        # No volvemos a procesar consultas ya resueltas o derivadas.
-        if (
-            isinstance(estado_anterior, dict)
-            and estado_anterior.get("status") in {
-                "resolved",
-                "needs_review",
-            }
-        ):
-            print(f"{identificador}: ya procesada. Se omite.")
-            continue
+    with ThreadPoolExecutor(max_workers=max_workers) as executor:
 
-        print(f"{identificador}: procesando...")
+        tareas = {}
 
-        try:
-            # Leemos el contenido del archivo.
-            pregunta = archivo.read_text(encoding="utf-8").strip()
+        # Enviamos las consultas pendientes a los trabajadores.
+        for archivo in archivos:
+            identificador = archivo.stem
 
-            if not pregunta:
-                raise ValueError(
-                    "El archivo contiene una consulta vacía."
-                )
+            estado_anterior = estados.get(identificador)
 
-            # Preparamos los datos para enviar a n8n.
-            payload = {
-                "id": identificador,
-                "question": pregunta,
-            }
+            # Omitimos las consultas ya finalizadas.
+            if (
+                isinstance(estado_anterior, dict)
+                and estado_anterior.get("status") in {
+                    "resolved",
+                    "needs_review",
+                }
+            ):
+                print(f"{identificador}: ya procesada. Se omite.")
+                continue
 
-            # Enviamos la consulta y validamos la respuesta.
-            respuesta = call_n8n(webhook_url, payload)
-            validar_respuesta(respuesta, identificador)
+            print(f"{identificador}: enviada para procesamiento...")
 
-        except (
-            OSError,
-            UnicodeError,
-            WebhookError,
-            ValueError,
-            TypeError,
-        ) as error:
-            registrar_error(estados, identificador, error)
+            tarea = executor.submit(
+                procesar_archivo,
+                archivo,
+                webhook_url,
+            )
+
+            tareas[tarea] = identificador
+
+        # Recogemos los resultados a medida que terminan.
+        for tarea in as_completed(tareas):
+
+            identificador = tareas[tarea]
 
             try:
-                guardar_estado(state_file, estados)
-            except OSError as error_guardado:
-                print(f"ERROR al guardar el estado: {error_guardado}")
-                return 1
+                (
+                    identificador,
+                    respuesta,
+                    error,
+                    tiempo_consulta,
+                    tiempo_n8n,
+                    tiempo_validacion,
+                ) = tarea.result()
 
-            print(f"{identificador}: error: {error}")
-            continue
+            except Exception as error:
+                registrar_error(estados, identificador, error)
 
-        # Guardamos la respuesta válida.
-        estados[identificador] = respuesta
+                try:
+                    guardar_estado(state_file, estados)
+                except OSError as error_guardado:
+                    print(
+                        f"ERROR al guardar el estado: {error_guardado}"
+                    )
+                    return 1
 
-        try:
-            guardar_estado(state_file, estados)
-        except OSError as error_guardado:
+                print(f"{identificador}: error inesperado: {error}")
+                continue
+
+            # Acumulamos los tiempos de cada consulta.
+            tiempos_consultas.append(tiempo_consulta)
+            tiempo_total_n8n += tiempo_n8n
+            tiempo_total_validacion += tiempo_validacion
+
+            # Registramos los errores de las consultas.
+            if error is not None:
+
+                registrar_error(estados, identificador, error)
+
+                try:
+                    guardar_estado(state_file, estados)
+                except OSError as error_guardado:
+                    print(
+                        f"ERROR al guardar el estado: {error_guardado}"
+                    )
+                    return 1
+
+                print(f"{identificador}: error: {error}")
+
+            else:
+                # Guardamos las respuestas válidas.
+                estados[identificador] = respuesta
+
+                try:
+                    guardar_estado(state_file, estados)
+                except OSError as error_guardado:
+                    print(
+                        f"ERROR al guardar la respuesta de "
+                        f"{identificador}: {error_guardado}"
+                    )
+                    return 1
+
+                print(f"{identificador}: {respuesta['status']}.")
+
+            # Mostramos los tiempos individuales.
             print(
-                f"ERROR al guardar la respuesta de "
-                f"{identificador}: {error_guardado}"
+                f"  Tiempo total de consulta: "
+                f"{tiempo_consulta:.3f} segundos"
             )
-            return 1
 
-        print(f"{identificador}: {respuesta['status']}.")
+            print(
+                f"  Tiempo de respuesta n8n: "
+                f"{tiempo_n8n:.3f} segundos"
+            )
+
+            print(
+                f"  Tiempo de validación Python: "
+                f"{tiempo_validacion:.6f} segundos"
+            )
+
+    # Calculamos el tiempo total de ejecución.
+    tiempo_ejecucion = time.perf_counter() - inicio_programa
+
+    # Calculamos el promedio por consulta.
+    cantidad_consultas = len(tiempos_consultas)
+
+    tiempo_promedio = (
+        sum(tiempos_consultas) / cantidad_consultas
+        if cantidad_consultas > 0
+        else 0
+    )
+
+    # Mostramos el resumen de rendimiento.
+    print("\n" + "=" * 50)
+    print("RESUMEN DE RENDIMIENTO")
+    print("=" * 50)
+
+    print(f"Consultas procesadas: {cantidad_consultas}")
+
+    print(
+        f"Tiempo total de ejecución: "
+        f"{tiempo_ejecucion:.3f} segundos"
+    )
+
+    print(
+        f"Tiempo acumulado de n8n: "
+        f"{tiempo_total_n8n:.3f} segundos"
+    )
+
+    print(
+        f"Tiempo acumulado de validación: "
+        f"{tiempo_total_validacion:.6f} segundos"
+    )
+
+    print(
+        f"Tiempo promedio por consulta: "
+        f"{tiempo_promedio:.3f} segundos"
+    )
+
+    print("=" * 50)
 
     print(f"Proceso finalizado. Estados guardados en: {state_file}")
+
     return 0
