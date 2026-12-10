@@ -258,3 +258,93 @@ Los integrantes revisarán el trabajo de los demás para detectar errores, propo
 - Material generado que se corrigió o descartó y motivo: Se corrigió la configuración de la URL del Webhook en config.json, sustituyendo la dirección de prueba por la de producción. Se actualizó la implementación de procesar_consultas() para incorporar el procesamiento simultáneo de tres consultas y la medición de tiempos. También se realizaron distintas modificaciones y pruebas sobre el prompt de Gemini, descartando o ajustando formulaciones que no permitían interpretar correctamente los intervalos horarios o que producían inconsistencias en la clasificación de las consultas 9 y 11. Finalmente, se incorporó el archivo workflow.json con la configuración exportada del workflow publicado.
 
 - Próximos pasos y responsables: Continuar mejorando el prompt de Gemini para garantizar que las consultas que no puedan responderse por falta de información en la base de conocimiento se clasifiquen como needs_review. También se deberá contemplar el caso de consultas que contengan varias preguntas, estableciendo que si alguna de ellas no puede responderse por falta de información, el resultado general sea needs_review. Se buscará que el prompt sea adaptable a diferentes bases de conocimiento y contextos, sin depender exclusivamente de la información de Centro Horizonte. Por otra parte, se continuará mejorando el workflow de n8n para evitar que la base de conocimiento se lea nuevamente por cada consulta, buscando que se cargue una sola vez y que su contenido pueda reutilizarse durante todo el procesamiento. El equipo trabajará conjuntamente en estos ajustes, realizando pruebas y comparando los resultados para verificar su funcionamiento.
+
+### Sesión del 09/12/2026
+
+- Proyecto: Sistema inteligente de gestión de consultas
+
+- Equipo: Daniel Gallo, Sebastián Arellano y Pedro Leites.
+
+- Objetivo de la sesión
+
+Continuar con la integración y validación del sistema de gestión de consultas, mejorar las instrucciones de Gemini y comprobar que las respuestas respeten la información disponible en la base de conocimiento institucional.
+
+- Actividades realizadas
+
+Revisión del workflow de n8n
+Se revisó el funcionamiento del workflow y la información enviada al nodo de Google Gemini.
+Se comprobó que el modelo recibía los datos de la consulta individual:
+    - Identificador de la consulta.
+    - Pregunta del usuario.
+    - Contenido de la base de conocimiento institucional.
+Durante las pruebas se detectaron errores de ejecución en el nodo de Gemini, incluyendo respuestas HTTP 400 y HTTP 500.
+Se revisó la configuración de los mensajes del nodo, identificándose una posible duplicación de instrucciones en el mensaje de sistema. Se analizaron ajustes para separar correctamente las instrucciones del contenido de la consulta.
+
+- Mejora del prompt de Gemini
+
+Se trabajó en una nueva versión del prompt para reforzar la precisión de las respuestas.
+Se incorporaron reglas para:
+    - Utilizar exclusivamente información presente en la base de conocimiento.
+    - No inventar datos ni completar información mediante suposiciones.
+    - Derivar a revisión humana las consultas que no tengan evidencia suficiente.
+    - Identificar y analizar todas las preguntas cuando una consulta contiene varios interrogantes.
+    - Derivar la consulta completa si alguna de sus partes no puede responderse.
+    - Detectar preguntas ambiguas o incompletas.
+    - Verificar requisitos y edades antes de responder.
+    - No interpretar la ausencia de información como una respuesta negativa.
+    - Mantener correctamente los horarios y sus intervalos completos.
+    - Utilizar únicamente las categorías y fuentes permitidas.
+    - Devolver exclusivamente un objeto JSON con la estructura definida por el proyecto.
+
+- Optimización del procesamiento
+
+Se analizó una alternativa para reducir el tiempo de ejecución del workflow: leer la base de conocimiento una sola vez y reutilizar su contenido para procesar varias consultas.
+Se planteó evaluar el procesamiento por lotes de hasta tres consultas.
+Esta optimización quedó como propuesta de mejora y no se considera una funcionalidad implementada en esta sesión.
+
+- Pruebas funcionales
+
+Se trabajó con las doce consultas de prueba incluidas en la carpeta inbox/.
+Se verificó el comportamiento del sistema ante consultas que podían responderse con la documentación y ante casos que requerían revisión humana.
+Los casos contemplaron preguntas sobre cursos, inscripciones, horarios, costos, certificaciones, información institucional y consultas con información faltante o ambigua.
+
+- Resultados obtenidos
+En la última ejecución funcional de las doce consultas se obtuvieron los siguientes resultados:
+Estado	Cantidad
+resolved	8
+needs_review	4
+error	0
+Total	12
+Las pruebas permitieron comprobar que:
+    - Las consultas con información suficiente recibieron respuestas respaldadas por la documentación.
+    - Las consultas sobre información no publicada fueron derivadas a revisión humana.
+    - Las preguntas ambiguas no recibieron respuestas basadas en suposiciones.
+    - Las consultas con varios interrogantes fueron evaluadas considerando todas sus partes.
+    - Los horarios conservaron sus intervalos completos.
+    - No se registraron errores técnicos en la última ejecución funcional.
+
+- Problemas encontrados y resolución
+    - Durante las pruebas se presentó un error HTTP 500 al ejecutar el workflow de n8n.
+    - Luego de revisar el problema, se decidió eliminar el workflow que presentaba el error y volver a importar una versión anterior del workflow que había funcionado correctamente.
+    - Después de la reimportación, se realizaron nuevas pruebas y se comprobó que el Webhook volvió a procesar las consultas correctamente.
+    - La solución aplicada fue recuperar una versión funcional del workflow mediante su eliminación y posterior importación. No se atribuye la resolución del error a cambios en el prompt de Gemini.
+
+- Decisiones y criterios acordados
+    - Mantener la base de conocimiento como única fuente autorizada para responder.
+    - Utilizar resolved solamente cuando exista evidencia suficiente.
+    - Utilizar needs_review cuando falte información o exista ambigüedad.
+    - Reservar error para problemas técnicos.
+    - Mantener el contrato JSON definido para la comunicación entre n8n y Python.
+    - No incorporar respuestas inventadas para evitar derivaciones a revisión humana.
+    - Mantener el procesamiento por consultas individuales mientras no se implemente y valide una alternativa por lotes.
+
+- Tareas pendientes
+    - Evaluar e implementar, si resulta conveniente, la lectura única de la base de conocimiento para varias consultas.
+    - Continuar verificando la estabilidad del workflow ante errores temporales de Gemini.
+    - Completar la documentación de pruebas con las evidencias correspondientes.
+    - Mantener actualizados los documentos de diseño y bitácora.
+    - Verificar la exportación y conservación del workflow definitivo.
+
+- Estado al finalizar la sesión
+Se avanzó en la mejora del prompt y en la validación del comportamiento del sistema. La última ejecución funcional de las doce consultas presentó ocho respuestas resueltas, cuatro derivaciones a revisión humana y ningún error técnico.
+La política de respuestas respaldadas por documentación y derivación de consultas incompletas o sin información suficiente quedó reflejada en el prompt de Gemini.
