@@ -23,7 +23,7 @@ from utils import (
 )
 
 
-def procesar_archivo(archivo, webhook_url):
+def procesar_archivo(archivo, webhook_url, knowledge_base):
     """Envía una consulta a n8n y mide sus tiempos."""
 
     inicio_consulta = time.perf_counter()
@@ -46,7 +46,8 @@ def procesar_archivo(archivo, webhook_url):
         payload = {
             "id": identificador,
             "question": pregunta,
-        }
+            "knowledge_base": knowledge_base,
+        }  
 
         # Medimos el tiempo que demora n8n en responder.
         inicio_n8n = time.perf_counter()
@@ -170,6 +171,24 @@ def procesar_consultas():
             f"ERROR: No se encontró la base documental: {knowledge_file}"
         )
         return 1
+ 
+    # Cargamos la base documental una sola vez.
+    try:
+        knowledge_base = knowledge_file.read_text(
+            encoding="utf-8"
+        )
+
+        if not knowledge_base.strip():
+            raise ValueError(
+                "La base de conocimiento está vacía."
+            )
+
+        print("Base de conocimiento cargada correctamente.")
+
+    except (OSError, UnicodeError, ValueError) as error:
+        print(f"ERROR al cargar la base documental: {error}")
+        return 1
+
 
     # Cargamos los estados anteriores.
     try:
@@ -237,7 +256,8 @@ def procesar_consultas():
                 procesar_archivo,
                 archivo,
                 webhook_url,
-            )
+                knowledge_base,
+            )  
 
             tareas[tarea] = identificador
 

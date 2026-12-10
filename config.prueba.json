@@ -1,0 +1,5 @@
+{
+    "webhook_url": "http://localhost:5678/webhook/consultas-optimizadas",
+    "inbox_dir": "inbox",
+    "state_file": "data/estado_prueba.json"
+}
