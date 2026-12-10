@@ -20,7 +20,9 @@ from utils import (
     guardar_estado,
     validar_respuesta,
     registrar_error,
+    mostrar_respuesta,
 )
+
 
 
 def procesar_archivo(archivo, webhook_url, knowledge_base):
@@ -32,6 +34,7 @@ def procesar_archivo(archivo, webhook_url, knowledge_base):
     tiempo_validacion = 0.0
 
     identificador = archivo.stem
+    pregunta = ""
 
     try:
         # Leemos el contenido del archivo.
@@ -47,7 +50,7 @@ def procesar_archivo(archivo, webhook_url, knowledge_base):
             "id": identificador,
             "question": pregunta,
             "knowledge_base": knowledge_base,
-        }  
+        }
 
         # Medimos el tiempo que demora n8n en responder.
         inicio_n8n = time.perf_counter()
@@ -66,6 +69,9 @@ def procesar_archivo(archivo, webhook_url, knowledge_base):
             tiempo_validacion = (
                 time.perf_counter() - inicio_validacion
             )
+
+        # Mostramos la consulta y su resultado.
+        mostrar_respuesta(pregunta, respuesta)
 
         tiempo_total = time.perf_counter() - inicio_consulta
 

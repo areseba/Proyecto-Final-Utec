@@ -139,3 +139,24 @@ def registrar_error(estados, identificador, motivo):
         "status": "error",
         "reason": str(motivo),
     }
+
+
+def mostrar_respuesta(pregunta, respuesta):
+    """Muestra la consulta y su resultado en la terminal."""
+
+    print("\n" + "=" * 60)
+
+    print(f"ID: {respuesta['id']}")
+    print(f"Pregunta: {pregunta}")
+    print(f"Estado: {respuesta['status']}")
+    print(f"Categoría: {respuesta['category']}")
+
+    if respuesta["status"] == "resolved":
+        print(f"Respuesta: {respuesta['answer']}")
+
+    elif respuesta["status"] == "needs_review":
+        print("Respuesta: Requiere revisión humana.")
+        print(f"Motivo: {respuesta['reason']}")
+
+    print("=" * 60 + "\n")
+
