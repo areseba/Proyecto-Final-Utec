@@ -4,50 +4,20 @@
     {
       "parameters": {
         "httpMethod": "POST",
-        "path": "consultas",
+        "path": "consultas-optimizadas",
         "responseMode": "lastNode",
         "options": {}
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.2,
       "position": [
-        -656,
-        -304
+        64,
+        -32
       ],
-      "id": "8f0d7bbf-3b28-4c99-86fd-e6b34c2e6ca3",
+      "id": "e6b6d5d5-8229-4dfe-bbd5-33d450760c8a",
       "name": "Webhook",
       "webhookId": "3c5f3a1c-38b2-492c-896a-c46a0ab073a3",
       "alwaysOutputData": false
-    },
-    {
-      "parameters": {
-        "fileSelector": "/files/knowledge/knowledge_base.md",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.readWriteFile",
-      "typeVersion": 1.1,
-      "position": [
-        -432,
-        -304
-      ],
-      "id": "17310883-6504-4315-b47d-d3b4b1782907",
-      "name": "Read/Write Files from Disk",
-      "alwaysOutputData": false
-    },
-    {
-      "parameters": {
-        "operation": "text",
-        "destinationKey": "text",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.extractFromFile",
-      "typeVersion": 1.2,
-      "position": [
-        -208,
-        -304
-      ],
-      "id": "de6c8ce7-0555-4b9c-ac9a-f7e576ff5bec",
-      "name": "Extract from File"
     },
     {
       "parameters": {
@@ -55,20 +25,20 @@
           "assignments": [
             {
               "id": "264ee3ee-05a4-4cfe-baf2-7a5e8a05582a",
-              "name": "id",
-              "value": "={{ $('Webhook').item.json.body.id }}",
+              "name": "=id",
+              "value": "={{ $json.body.id }}",
               "type": "string"
             },
             {
               "id": "2a9bc17d-e304-4830-9028-4ef0a77a71a8",
-              "name": "question",
-              "value": "={{ $('Webhook').item.json.body.question }}",
+              "name": "=question",
+              "value": "={{ $json.body.question }}",
               "type": "string"
             },
             {
               "id": "ce7e4e5f-255c-4815-8dd2-90e6f6d60e7b",
-              "name": "knowledge_base",
-              "value": "={{ $json.text }}",
+              "name": "=knowledge_base",
+              "value": "={{ $json.body.knowledge_base }}",
               "type": "string"
             }
           ]
@@ -78,10 +48,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        16,
-        -304
+        240,
+        -32
       ],
-      "id": "83af257a-1bf0-44bf-bf42-cf9552a98a6e",
+      "id": "161989ea-0616-4f59-943b-9a2b28357a88",
       "name": "Edit Fields"
     },
     {
@@ -106,17 +76,17 @@
       "type": "@n8n/n8n-nodes-langchain.googleGemini",
       "typeVersion": 1.2,
       "position": [
-        240,
-        -304
+        464,
+        -32
       ],
-      "id": "412039da-d417-47a7-b9df-a59795b5d416",
+      "id": "4e2ed92b-44d4-4265-b5de-10adba5127dc",
       "name": "Message a model",
       "retryOnFail": true,
       "waitBetweenTries": 5000,
       "credentials": {
         "googlePalmApi": {
-          "id": "Ff24ffhTSwdiu0te",
-          "name": "Google Gemini(PaLM) Api account 2"
+          "id": "BGyvyHrElPCtdf7r",
+          "name": "Google Gemini(PaLM) Api account"
         }
       }
     },
@@ -127,38 +97,16 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        608,
-        -304
+        832,
+        -32
       ],
-      "id": "fccf23d8-be1a-4913-8390-9bbbe095ae69",
+      "id": "e3a02305-559d-4b55-a8fd-9c68f5a20459",
       "name": "Code in JavaScript"
     }
   ],
   "pinData": {},
   "connections": {
     "Webhook": {
-      "main": [
-        [
-          {
-            "node": "Read/Write Files from Disk",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Read/Write Files from Disk": {
-      "main": [
-        [
-          {
-            "node": "Extract from File",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Extract from File": {
       "main": [
         [
           {
@@ -197,11 +145,11 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "d48f6ff7-e95d-4854-98c6-ec3c4a68d329",
+  "versionId": "d0071e61-2a77-486f-98b2-3ebdb807fe54",
   "meta": {
-    "instanceId": "3988061a690dc776825bad2900a408ad1463e2b51767cc51958a2779202a4cca"
+    "instanceId": "89e40450d2b060d494479869765eeb1e475556fb738d05dc0a71324c51f04d34"
   },
   "nodeGroups": [],
-  "id": "popWV6r2V21Pl874",
+  "id": "HDH2bW3vx9CPXBl5",
   "tags": []
 }
