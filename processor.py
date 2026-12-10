@@ -1,4 +1,6 @@
-"""Procesa las consultas del Centro Horizonte mediante n8n."""
+
+
+"""Procesa las consultas del Centro Horizonte mediante un Webhook de n8n."""
 
 import sys
 import time
@@ -24,7 +26,6 @@ from utils import (
 )
 
 
-
 def procesar_archivo(archivo, webhook_url, knowledge_base):
     """Envía una consulta a n8n y mide sus tiempos."""
 
@@ -41,9 +42,7 @@ def procesar_archivo(archivo, webhook_url, knowledge_base):
         pregunta = archivo.read_text(encoding="utf-8").strip()
 
         if not pregunta:
-            raise ValueError(
-                "El archivo contiene una consulta vacía."
-            )
+            raise ValueError("El archivo contiene una consulta vacía.")
 
         # Preparamos los datos para enviar a n8n.
         payload = {
@@ -107,22 +106,23 @@ def procesar_archivo(archivo, webhook_url, knowledge_base):
 def procesar_consultas():
     """Lee, envía, valida y guarda las consultas."""
 
-    # Iniciamos el contador general.
     inicio_programa = time.perf_counter()
 
-    # Acumuladores de tiempos.
     tiempos_consultas = []
     tiempo_total_n8n = 0.0
     tiempo_total_validacion = 0.0
 
     ruta_config = (
-        Path(sys.argv[1]) if len(sys.argv) > 1 else Path("config.json")
+        Path(sys.argv[1])
+        if len(sys.argv) > 1
+        else Path("config.json")
     )
 
-    # Comprobamos que existe el archivo de configuración.
+    # Comprobamos que existe la configuración.
     if not ruta_config.is_file():
         print(
-            f"ERROR: No se encontró el archivo de configuración: {ruta_config}"
+            f"ERROR: No se encontró el archivo de configuración: "
+            f"{ruta_config}"
         )
         return 1
 
@@ -133,7 +133,7 @@ def procesar_consultas():
         print(f"ERROR al leer la configuración: {error}")
         return 1
 
-    # Comprobamos que la configuración tenga las claves necesarias.
+    # Comprobamos las claves necesarias.
     claves_necesarias = {
         "webhook_url",
         "inbox_dir",
@@ -154,6 +154,7 @@ def procesar_consultas():
     inbox_dir_config = configuracion["inbox_dir"]
     state_file_config = configuracion["state_file"]
 
+    # Validamos la dirección del Webhook.
     if not isinstance(webhook_url, str) or not webhook_url.strip():
         print("ERROR: webhook_url debe ser un texto no vacío.")
         return 1
@@ -177,24 +178,19 @@ def procesar_consultas():
             f"ERROR: No se encontró la base documental: {knowledge_file}"
         )
         return 1
- 
+
     # Cargamos la base documental una sola vez.
     try:
-        knowledge_base = knowledge_file.read_text(
-            encoding="utf-8"
-        )
+        knowledge_base = knowledge_file.read_text(encoding="utf-8")
 
         if not knowledge_base.strip():
-            raise ValueError(
-                "La base de conocimiento está vacía."
-            )
+            raise ValueError("La base de conocimiento está vacía.")
 
         print("Base de conocimiento cargada correctamente.")
 
     except (OSError, UnicodeError, ValueError) as error:
         print(f"ERROR al cargar la base documental: {error}")
         return 1
-
 
     # Cargamos los estados anteriores.
     try:
@@ -215,7 +211,7 @@ def procesar_consultas():
 
     # Comprobamos que existe la carpeta de consultas.
     if not inbox_dir.is_dir():
-        print(f"ERROR: No se encontró la carpeta de consultas: {inbox_dir}")
+        print(f"ERROR: No se encontró la carpeta: {inbox_dir}")
         return 1
 
     # Buscamos los archivos de consultas.
@@ -228,24 +224,26 @@ def procesar_consultas():
     print(f"Se encontraron {len(archivos)} consultas.")
 
     # Configuramos la concurrencia.
-    max_workers = 3
+    max_workers = 6
 
     print(
         f"Procesando consultas con un máximo de "
         f"{max_workers} trabajadores simultáneos."
     )
 
+    print("Envío de consultas mediante un único Webhook.")
+
     with ThreadPoolExecutor(max_workers=max_workers) as executor:
 
         tareas = {}
 
-        # Enviamos las consultas pendientes a los trabajadores.
+        # Enviamos las consultas pendientes.
         for archivo in archivos:
-            identificador = archivo.stem
 
+            identificador = archivo.stem
             estado_anterior = estados.get(identificador)
 
-            # Omitimos las consultas ya finalizadas.
+            # Omitimos las consultas finalizadas.
             if (
                 isinstance(estado_anterior, dict)
                 and estado_anterior.get("status") in {
@@ -256,14 +254,14 @@ def procesar_consultas():
                 print(f"{identificador}: ya procesada. Se omite.")
                 continue
 
-            print(f"{identificador}: enviada para procesamiento...")
+            print(f"{identificador}: enviada a n8n...")
 
             tarea = executor.submit(
                 procesar_archivo,
                 archivo,
                 webhook_url,
                 knowledge_base,
-            )  
+            )
 
             tareas[tarea] = identificador
 
@@ -296,12 +294,12 @@ def procesar_consultas():
                 print(f"{identificador}: error inesperado: {error}")
                 continue
 
-            # Acumulamos los tiempos de cada consulta.
+            # Acumulamos los tiempos.
             tiempos_consultas.append(tiempo_consulta)
             tiempo_total_n8n += tiempo_n8n
             tiempo_total_validacion += tiempo_validacion
 
-            # Registramos los errores de las consultas.
+            # Registramos los errores.
             if error is not None:
 
                 registrar_error(estados, identificador, error)
@@ -347,10 +345,9 @@ def procesar_consultas():
                 f"{tiempo_validacion:.6f} segundos"
             )
 
-    # Calculamos el tiempo total de ejecución.
+    # Calculamos el tiempo total.
     tiempo_ejecucion = time.perf_counter() - inicio_programa
 
-    # Calculamos el promedio por consulta.
     cantidad_consultas = len(tiempos_consultas)
 
     tiempo_promedio = (
@@ -359,7 +356,7 @@ def procesar_consultas():
         else 0
     )
 
-    # Mostramos el resumen de rendimiento.
+    # Mostramos el resumen.
     print("\n" + "=" * 50)
     print("RESUMEN DE RENDIMIENTO")
     print("=" * 50)
