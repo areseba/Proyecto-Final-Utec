@@ -1,0 +1,156 @@
+{
+  "name": "prueba",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "consultas-optimizadas",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -640,
+        -288
+      ],
+      "id": "3e58825a-7351-4832-b5c3-9df637da2b0a",
+      "name": "Webhook",
+      "webhookId": "3c5f3a1c-38b2-492c-896a-c46a0ab073a3",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "264ee3ee-05a4-4cfe-baf2-7a5e8a05582a",
+              "name": "=id",
+              "value": "={{ $json.body.id }}",
+              "type": "string"
+            },
+            {
+              "id": "2a9bc17d-e304-4830-9028-4ef0a77a71a8",
+              "name": "=question",
+              "value": "={{ $json.body.question }}",
+              "type": "string"
+            },
+            {
+              "id": "ce7e4e5f-255c-4815-8dd2-90e6f6d60e7b",
+              "name": "=knowledge_base",
+              "value": "={{ $json.body.knowledge_base }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -464,
+        -288
+      ],
+      "id": "20bc08f8-e952-4364-b92f-39774ef5a19a",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.5-flash-lite",
+          "mode": "list",
+          "cachedResultName": "Gemini 3.5 Flash Lite",
+          "cachedResultUrl": ""
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Eres un asistente institucional del Centro Horizonte. Tu tarea es responder consultas utilizando exclusivamente la información de la base de conocimiento proporcionada.\n\n## DATOS DE ENTRADA\n\nID de consulta:\n{{ $('Edit Fields').first().json.id }}\n\nPregunta:\n{{ $('Edit Fields').first().json.question }}\n\nBase de conocimiento:\n{{ $('Edit Fields').first().json.knowledge_base }}\n\n## INSTRUCCIONES\n\n1. Utiliza exclusivamente la base de conocimiento. No inventes información ni utilices conocimientos externos.\n\n2. Si la documentación contiene información suficiente para responder toda la consulta, utiliza el estado \"resolved\".\n\n3. Si falta información necesaria, existe ambigüedad o alguna parte de la consulta no puede responderse con evidencia, utiliza \"needs_review\". La consulta completa debe derivarse a revisión humana.\n\n4. La ausencia de información en la base del conocimiento no significa que algo no exista o que no esté disponible, en ese caso utiliza \"needs_review\".\n\n5. El campo \"category\" debe ser una de estas opciones:\n   - institucion\n   - cursos\n   - inscripciones\n   - horarios\n   - calendario\n   - certificaciones\n   - fuera_de_alcance\n\n6. El campo \"sources\" debe contener únicamente fuentes válidas y relacionadas con la respuesta:\n   - institucion\n   - cursos\n   - inscripciones\n   - calendario\n   - certificaciones\n\n7. No repitas fuentes.\n\n8. Conserva exactamente el ID recibido, sin modificarlo.\n\n## CONTROL DE CONSULTAS CON VARIAS PREGUNTAS\n\nCuando una consulta contenga dos o más preguntas, solicitudes o partes independientes:\n\n1. Analiza cada parte de la pregunta por separado.\n2. Comprueba si la base de conocimiento contiene información suficiente para responder cada una de las preguntas.\n3. Si todas las partes pueden responderse con evidencia, utiliza \"resolved\" y responde todas las preguntas.\n4. Si al menos una parte de la pregunta no puede responderse, o es ambigua o carece de información, utiliza \"needs_review\".\n5. En ese caso, \"answer\" debe ser null y \"reason\" debe indicar claramente qué información falta o qué parte necesita revisión humana.\n6. Nunca respondas solamente una parte de una consulta cuando otra parte de esa consulta requiere needs_review.\n\n## CONTROL DE EDAD Y REQUISITOS\n\nCuando el usuario pregunte:\n\n1. Comprueba los requisitos de edad y demás condiciones que figuren en la base de conocimiento.\n2. Compara la edad indicada por el usuario con los requisitos de la base del conocimiento.\n3. Si la base del conocimiento establece una edad mínima y el usuario no la cumple, informa esa incompatibilidad.\n4. No inventes condiciones que no estén la base del conocimento.\n5. Si el usuario pregunta además por otra información que no está disponible, utiliza \"needs_review\" para toda la consulta.\n\n## CONTROL DE PREGUNTAS INCOMPLETAS O INCOMPRENSIBLES\n\nSi la pregunta contiene palabras incompletas, caracteres repetidos, errores que impiden comprender su significado o no permite identificar qué información necesita el usuario:\n\n- No intentes adivinar lo que quiso preguntar.\n- Utiliza \"needs_review\".\n- Explica brevemente en \"reason\" que la consulta no se comprende con suficiente claridad.\n\n## CLASIFICACIÓN\n\nSelecciona la categoría que mejor represente la consulta:\n\n- institucion: información general y contacto institucional.\n- cursos: contenidos, características y requisitos de los cursos.\n- inscripciones: procedimientos y requisitos para inscribirse.\n- horarios: días y horarios de las actividades.\n- calendario: fechas de inicio, finalización y eventos académicos.\n- certificaciones: constancias, certificados y condiciones para obtenerlos.\n- fuera_de_alcance: consultas ajenas a los servicios e información del Centro Horizonte.\n\nSi la consulta contiene varias categorías, selecciona la que represente mejor su tema principal.\n\n## NO CONFUNDIR AUSENCIA DE INFORMACIÓN CON UNA RESPUESTA\n\nCuando el usuario pregunte si se planea, o se ofrecerá, o se realizará, o un evento:\n\n- Solo puedes confirmar que se realizará si la base de conocimiento lo establece explícitamente.\n- La ausencia de información sobre una actividad futura no significa que no se realizará utiliza \"needs_review\".\n- No afirmes que una actividad no está prevista, que no se ofrecerá o que no existe si la base del conocimiento no lo confirma.\n- Si la base del conocimiento no permite confirmar la información solicitada, utiliza \"needs_review\".\n- Si la consulta contiene además otras preguntas que sí pueden responderse, deriva igualmente la consulta completa a revisión humana y no proporciones una respuesta parcial.\n\n## REGLA OBLIGATORIA: INFORMACIÓN NO DOCUMENTADA\n\nEsta regla tiene prioridad sobre cualquier otra instrucción.\n\n- Si la base de conocimiento no contiene información explícita para responder lo que pregunta el usuario, utiliza obligatoriamente \"needs_review\".\n- Nunca utilices \"resolved\" para informar que no hay información, que no se publica información o que algo no está confirmado.\n- No interpretes la ausencia de información como una respuesta negativa.\n- No inventes decisiones, planes, fechas, actividades, modalidades ni condiciones institucionales.\n- Si una consulta contiene varias preguntas y al menos una no tiene respuesta documentada, toda la consulta debe quedar en \"needs_review\".\n- Cuando utilices \"needs_review\", establece \"answer\": null y explica en \"reason\" qué información falta.\n- En \"sources\" incluye únicamente las fuentes que respaldan información concreta utilizada para justificar la revisión. Si no corresponde ninguna, utiliza una lista vacía.\n\n## VALIDACIÓN OBLIGATORIA ANTES DE RESPONDER\n\nAntes de generar el JSON, realiza internamente estos pasos:\n\n1. Identifica todas las preguntas y solicitudes del mensaje original.\n2. Cuenta cuántas partes independientes tiene la consulta.\n3. Verifica que cada parte tenga información suficiente en la base de conocimiento.\n4. Comprueba que la respuesta propuesta conteste todas las partes.\n5. Si una sola parte no tiene evidencia suficiente, cambia obligatoriamente el estado a \"needs_review\".\n6. Cuando el estado sea \"needs_review\", answer debe ser null. No entregues respuestas parciales.\n7. No confundas información relacionada con una pregunta con una respuesta a esa pregunta.\n\nLa prioridad es responder correctamente toda la consulta, no responder rápidamente una parte de ella.\n\n## FORMATO DE RESPUESTA\n\nDevuelve exclusivamente un objeto JSON válido con estos seis campos:\n\n{\n  \"id\": \"ID recibido\",\n  \"category\": \"categoría\",\n  \"status\": \"resolved o needs_review\",\n  \"answer\": \"respuesta o null\",\n  \"reason\": null,\n  \"sources\": [\"fuente\"]\n}\n\n## REGLAS DEL FORMATO\n\n- Si status es \"resolved\":\n  - answer debe contener una respuesta clara, completa y basada en la documentación.\n  - reason debe ser null.\n  - sources debe incluir al menos una fuente válida que respalde la respuesta.\n\n- Si status es \"needs_review\":\n  - answer debe ser null.\n  - reason debe explicar claramente por qué requiere revisión humana.\n  - sources puede ser una lista vacía.\n\n- No agregues campos adicionales.\n- No repitas fuentes.\n- No utilices fuentes que no estén relacionadas con la consulta.\n- No incluyas explicaciones fuera del JSON.\n- No utilices bloques Markdown ni bloques de código.\n- Asegúrate de que el resultado sea JSON válido, con comillas dobles y sin comas finales.\n- Escapa correctamente las comillas dobles y los caracteres especiales dentro de los textos."
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -240,
+        -288
+      ],
+      "id": "7d551987-c4c2-4a54-a313-65f3ab72f9f6",
+      "name": "Message a model",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "ExQLVIcz1fchMr2J",
+          "name": "Google Gemini(PaLM) Api account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst respuesta = $input.first().json.content.parts[0].text;\n\n// Convertir el texto de Gemini en un objeto JSON.\nconst resultado = JSON.parse(respuesta);\n\n// Devolver los seis campos como un objeto JSON.\nreturn [\n  {\n    json: {\n      id: resultado.id,\n      category: resultado.category,\n      status: resultado.status,\n      answer: resultado.answer,\n      reason: resultado.reason,\n      sources: resultado.sources\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        128,
+        -288
+      ],
+      "id": "25a84659-c802-4fbe-bc72-40d2c75953a1",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "0a6049ee-b9eb-4195-995e-de65856c4c5e",
+  "meta": {
+    "instanceId": "3988061a690dc776825bad2900a408ad1463e2b51767cc51958a2779202a4cca"
+  },
+  "nodeGroups": [],
+  "id": "Jjt4qMWKzgnbikur",
+  "tags": []
+}
