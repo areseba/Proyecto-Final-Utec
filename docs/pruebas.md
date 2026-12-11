@@ -619,17 +619,63 @@ La URL de producción requiere que el workflow esté publicado. Para utilizar la
 
 Se recopilaron evidencias de las pruebas realizadas, incluyendo:
 
-- Captura del workflow de n8n con cuatro nodos.
-- Capturas de la versión alternativa del workflow de seis etapas.
-- Captura de la configuración del nodo Gemini.
-- Captura de una consulta respondida correctamente.
-- Captura de una consulta derivada a revisión humana.
-- Captura de una consulta múltiple con una parte sin información.
-- Captura del archivo `data/state.json`.
-- Capturas de la ejecución de Python y de los resultados en terminal.
-- Evidencia de la configuración de seis trabajadores simultáneos.
-- Registros de rendimiento de las ejecuciones de quince consultas.
+## Evidencias del proyecto
 
+Las siguientes capturas documentan la implementación, configuración y ejecución del sistema inteligente de gestión de consultas de Centro Horizonte.
+
+1. Workflow principal de cuatro etapas
+
+Se presenta el workflow principal de n8n, compuesto por cuatro etapas: Webhook, Edit Fields, Message a Model y Code.
+
+![Workflow de cuatro etapas](../capturas/workflow%204%20etapas.png)
+
+2. Workflow alternativo de seis etapas
+
+Se presenta la configuración alternativa utilizada para comparar el funcionamiento y el rendimiento de ambas versiones.
+
+![Workflow de seis etapas](../capturas/workflow%206%20etapas.png)
+
+3. Configuración del modelo Gemini
+
+Se muestra la configuración del nodo de Gemini utilizado para generar y clasificar las respuestas.
+
+![Configuración de Gemini](../capturas/gemni.png)
+
+4. Consulta respondida correctamente
+
+Se presenta un ejemplo de consulta procesada satisfactoriamente, con estado `resolved`.
+
+![Consulta respondida](../capturas/consulta%20respondida.png)
+
+5. Consulta derivada a revisión humana
+
+Se presenta un ejemplo de consulta que no puede responderse con la información disponible y que se deriva mediante el estado `needs_review`.
+
+![Consulta derivada](../capturas/consulta%20derivada.png)
+
+6. Consulta múltiple con información faltante
+
+Se presenta una consulta con varias preguntas, donde al menos una parte no dispone de información suficiente. El sistema debe derivar la consulta completa a revisión humana.
+
+![Consulta múltiple](../capturas/consulta%20m%C3%BAltiple.png)
+
+7. Persistencia de resultados en JSON
+
+Se muestra el archivo `data/state.json`, donde Python almacena los resultados y estados de las consultas procesadas.
+
+![Archivo JSON](../capturas/data%20json.png)
+
+8. Resultados de la ejecución en terminal
+
+Se presenta el resumen de ejecución de Python, con las cantidades de consultas procesadas, resueltas, derivadas a revisión humana, errores y tiempos de procesamiento.
+
+![Resultados en terminal](../capturas/resultado%20final%20en%20terminal.png)
+
+9. Configuración de seis trabajadores simultáneos
+
+Se muestra la configuración de concurrencia utilizada por Python para procesar hasta seis consultas simultáneamente.
+
+![Seis trabajadores simultáneos](../capturas/seis%20trabajadores%20simult%C3%A1neos.png)
 Las evidencias permiten documentar las comprobaciones realizadas y comparar las dos versiones del workflow.
 
 ## 13. Estado actual de las pruebas
