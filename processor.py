@@ -10,7 +10,6 @@ try:
 except ModuleNotFoundError as error:
     if error.name != "http_client":
         raise
-
     print("ERROR: No se encontró http_client.py.")
     print("Comprueba que esté en la misma carpeta que processor.py.")
     sys.exit(1)
@@ -25,10 +24,8 @@ from utils import (
 
 
 def procesar_archivo(archivo, webhook_url, knowledge_base):
-    """Envía una consulta a n8n y mide sus tiempos."""
 
     inicio_consulta = time.perf_counter()
-
     tiempo_n8n = 0.0
     tiempo_validacion = 0.0
 
@@ -36,20 +33,17 @@ def procesar_archivo(archivo, webhook_url, knowledge_base):
     pregunta = ""
 
     try:
-        # Leemos el contenido del archivo.
         pregunta = archivo.read_text(encoding="utf-8").strip()
 
         if not pregunta:
             raise ValueError("El archivo contiene una consulta vacía.")
 
-        # Preparamos los datos para enviar a n8n.
         payload = {
             "id": identificador,
             "question": pregunta,
             "knowledge_base": knowledge_base,
         }
 
-        # Medimos el tiempo que demora n8n en responder.
         inicio_n8n = time.perf_counter()
 
         try:
@@ -57,7 +51,6 @@ def procesar_archivo(archivo, webhook_url, knowledge_base):
         finally:
             tiempo_n8n = time.perf_counter() - inicio_n8n
 
-        # Medimos el tiempo de validación de Python.
         inicio_validacion = time.perf_counter()
 
         try:
@@ -67,7 +60,6 @@ def procesar_archivo(archivo, webhook_url, knowledge_base):
                 time.perf_counter() - inicio_validacion
             )
 
-        # Mostramos la consulta y su resultado.
         mostrar_respuesta(pregunta, respuesta)
 
         tiempo_total = time.perf_counter() - inicio_consulta
@@ -102,7 +94,6 @@ def procesar_archivo(archivo, webhook_url, knowledge_base):
 
 
 def procesar_consultas():
-    """Lee, envía, valida y guarda las consultas."""
 
     inicio_programa = time.perf_counter()
 
@@ -110,118 +101,122 @@ def procesar_consultas():
     tiempo_total_n8n = 0.0
     tiempo_total_validacion = 0.0
 
+    # Contadores de consultas
+
+    consultas_encontradas = 0
+    consultas_omitidas = 0
+    consultas_resueltas = 0
+    consultas_derivadas = 0
+    consultas_error = 0
+
+    # Cargar configuración
+
     ruta_config = (
         Path(sys.argv[1])
         if len(sys.argv) > 1
         else Path("config.json")
     )
 
-    # Comprobamos que existe la configuración.
     if not ruta_config.is_file():
-        print(
-            f"ERROR: No se encontró el archivo de configuración: "
-            f"{ruta_config}"
-        )
+        print(f"ERROR: No se encontró {ruta_config}.")
         return 1
 
-    # Leemos la configuración.
     try:
-        configuracion = cargar_json(ruta_config)
+        config = cargar_json(ruta_config)
+
     except (OSError, ValueError) as error:
-        print(f"ERROR al leer la configuración: {error}")
+        print(f"ERROR al cargar la configuración: {error}")
         return 1
 
-    # Comprobamos las claves necesarias.
-    claves_necesarias = {
+    if not isinstance(config, dict):
+        print("ERROR: La configuración debe ser un diccionario.")
+        return 1
+
+    campos_obligatorios = (
         "webhook_url",
         "inbox_dir",
         "state_file",
-    }
+    )
 
-    if (
-        not isinstance(configuracion, dict)
-        or not claves_necesarias.issubset(configuracion)
-    ):
-        print(
-            "ERROR: La configuración debe incluir "
-            "webhook_url, inbox_dir y state_file."
-        )
-        return 1
+    for campo in campos_obligatorios:
 
-    webhook_url = configuracion["webhook_url"]
-    inbox_dir_config = configuracion["inbox_dir"]
-    state_file_config = configuracion["state_file"]
+        if campo not in config:
+            print(f"ERROR: Falta el campo {campo}.")
+            return 1
 
-    # Validamos la dirección del Webhook.
-    if not isinstance(webhook_url, str) or not webhook_url.strip():
-        print("ERROR: webhook_url debe ser un texto no vacío.")
-        return 1
+        if (
+            not isinstance(config[campo], str)
+            or not config[campo].strip()
+        ):
+            print(f"ERROR: El campo {campo} no es válido.")
+            return 1
 
-    if not isinstance(inbox_dir_config, str) or not inbox_dir_config.strip():
-        print("ERROR: inbox_dir debe ser un texto no vacío.")
-        return 1
+    webhook_url = config["webhook_url"]
+    inbox_dir = Path(config["inbox_dir"])
+    state_file = Path(config["state_file"])
 
-    if not isinstance(state_file_config, str) or not state_file_config.strip():
-        print("ERROR: state_file debe ser un texto no vacío.")
-        return 1
+    # Cargar la base de conocimiento una sola vez
 
-    inbox_dir = Path(inbox_dir_config)
-    state_file = Path(state_file_config)
-
-    # Comprobamos que existe la base documental.
     knowledge_file = Path("knowledge/knowledge_base.md")
 
     if not knowledge_file.is_file():
-        print(
-            f"ERROR: No se encontró la base documental: {knowledge_file}"
-        )
+        print("ERROR: No se encontró la base de conocimiento.")
         return 1
 
-    # Cargamos la base documental una sola vez.
     try:
-        knowledge_base = knowledge_file.read_text(encoding="utf-8")
+        knowledge_base = knowledge_file.read_text(
+            encoding="utf-8"
+        ).strip()
 
-        if not knowledge_base.strip():
-            raise ValueError("La base de conocimiento está vacía.")
-
-        print("Base de conocimiento cargada correctamente.")
+        if not knowledge_base:
+            raise ValueError(
+                "La base de conocimiento está vacía."
+            )
 
     except (OSError, UnicodeError, ValueError) as error:
-        print(f"ERROR al cargar la base documental: {error}")
+        print(f"ERROR al cargar la base de conocimiento: {error}")
         return 1
 
-    # Cargamos los estados anteriores.
+    print("Base de conocimiento cargada correctamente.")
+
+    # Cargar los estados anteriores
+
     try:
+
         if state_file.exists():
+
             estados = cargar_json(state_file)
 
             if not isinstance(estados, dict):
                 raise ValueError(
-                    "El archivo de estados debe contener un objeto JSON."
+                    "El archivo de estados debe contener un diccionario."
                 )
+
         else:
             estados = {}
 
     except (OSError, ValueError) as error:
-        print(f"ERROR: No se pudo cargar el archivo de estados: {error}")
-        print("El archivo original se conserva sin modificaciones.")
+        print(f"ERROR al cargar los estados: {error}")
+        print("El archivo de estados no será sobrescrito.")
         return 1
 
-    # Comprobamos que existe la carpeta de consultas.
+    # Verificar carpeta de consultas
+
     if not inbox_dir.is_dir():
-        print(f"ERROR: No se encontró la carpeta: {inbox_dir}")
+        print(f"ERROR: No se encontró la carpeta {inbox_dir}.")
         return 1
 
-    # Buscamos los archivos de consultas.
     archivos = sorted(inbox_dir.glob("*.txt"))
+
+    consultas_encontradas = len(archivos)
+
+    print(f"Se encontraron {consultas_encontradas} consultas.")
 
     if not archivos:
         print("No hay consultas para procesar.")
-        return 0
 
-    print(f"Se encontraron {len(archivos)} consultas.")
+    # Configuración del procesamiento simultáneo
 
-    # Configuramos la concurrencia.
     max_workers = 6
 
     print(
@@ -231,28 +226,34 @@ def procesar_consultas():
 
     print("Envío de consultas mediante un único Webhook.")
 
-    with ThreadPoolExecutor(max_workers=max_workers) as executor:
+    with ThreadPoolExecutor(
+        max_workers=max_workers
+    ) as executor:
 
         tareas = {}
 
-        # Enviamos las consultas pendientes.
         for archivo in archivos:
 
             identificador = archivo.stem
             estado_anterior = estados.get(identificador)
 
-            # Omitimos las consultas finalizadas.
             if (
                 isinstance(estado_anterior, dict)
-                and estado_anterior.get("status") in {
-                    "resolved",
-                    "needs_review",
-                }
+                and estado_anterior.get("status")
+                in {"resolved", "needs_review"}
             ):
-                print(f"{identificador}: ya procesada. Se omite.")
+
+                consultas_omitidas += 1
+
+                print(
+                    f"{identificador}: ya procesada. Se omite."
+                )
+
                 continue
 
-            print(f"{identificador}: enviada a n8n...")
+            print(
+                f"{identificador}: en cola de procesamiento..."
+            )
 
             tarea = executor.submit(
                 procesar_archivo,
@@ -263,12 +264,14 @@ def procesar_consultas():
 
             tareas[tarea] = identificador
 
-        # Recogemos los resultados a medida que terminan.
+        # Procesar los resultados de los trabajadores
+
         for tarea in as_completed(tareas):
 
             identificador = tareas[tarea]
 
             try:
+
                 (
                     identificador,
                     respuesta,
@@ -279,45 +282,76 @@ def procesar_consultas():
                 ) = tarea.result()
 
             except Exception as error:
-                registrar_error(estados, identificador, error)
+
+                consultas_error += 1
+
+                registrar_error(
+                    estados,
+                    identificador,
+                    error,
+                )
 
                 try:
                     guardar_estado(state_file, estados)
+
                 except OSError as error_guardado:
                     print(
-                        f"ERROR al guardar el estado: {error_guardado}"
+                        f"ERROR al guardar el estado: "
+                        f"{error_guardado}"
                     )
                     return 1
 
-                print(f"{identificador}: error inesperado: {error}")
+                print(
+                    f"{identificador}: error inesperado: {error}"
+                )
+
+                consultas_completadas = (
+                    consultas_resueltas
+                    + consultas_derivadas
+                    + consultas_error
+                )
+
+                print(
+                    f"  Progreso: {consultas_completadas}/"
+                    f"{len(tareas)} consultas procesadas."
+                )
+
                 continue
 
-            # Acumulamos los tiempos.
             tiempos_consultas.append(tiempo_consulta)
+
             tiempo_total_n8n += tiempo_n8n
             tiempo_total_validacion += tiempo_validacion
 
-            # Registramos los errores.
             if error is not None:
 
-                registrar_error(estados, identificador, error)
+                consultas_error += 1
+
+                registrar_error(
+                    estados,
+                    identificador,
+                    error,
+                )
 
                 try:
                     guardar_estado(state_file, estados)
+
                 except OSError as error_guardado:
                     print(
-                        f"ERROR al guardar el estado: {error_guardado}"
+                        f"ERROR al guardar el estado: "
+                        f"{error_guardado}"
                     )
                     return 1
 
                 print(f"{identificador}: error: {error}")
 
             else:
-                # Guardamos las respuestas válidas.
+
                 estados[identificador] = respuesta
 
                 try:
                     guardar_estado(state_file, estados)
+
                 except OSError as error_guardado:
                     print(
                         f"ERROR al guardar la respuesta de "
@@ -325,9 +359,20 @@ def procesar_consultas():
                     )
                     return 1
 
-                print(f"{identificador}: {respuesta['status']}.")
+                if respuesta["status"] == "resolved":
 
-            # Mostramos los tiempos individuales.
+                    consultas_resueltas += 1
+
+                elif respuesta["status"] == "needs_review":
+
+                    consultas_derivadas += 1
+
+                print(
+                    f"{identificador}: {respuesta['status']}."
+                )
+
+            # Mostrar tiempos individuales
+
             print(
                 f"  Tiempo total de consulta: "
                 f"{tiempo_consulta:.3f} segundos"
@@ -343,8 +388,24 @@ def procesar_consultas():
                 f"{tiempo_validacion:.6f} segundos"
             )
 
-    # Calculamos el tiempo total.
-    tiempo_ejecucion = time.perf_counter() - inicio_programa
+            # Mostrar progreso
+
+            consultas_completadas = (
+                consultas_resueltas
+                + consultas_derivadas
+                + consultas_error
+            )
+
+            print(
+                f"  Progreso: {consultas_completadas}/"
+                f"{len(tareas)} consultas procesadas."
+            )
+
+    # Calcular tiempos finales
+
+    tiempo_ejecucion = (
+        time.perf_counter() - inicio_programa
+    )
 
     cantidad_consultas = len(tiempos_consultas)
 
@@ -354,12 +415,102 @@ def procesar_consultas():
         else 0
     )
 
-    # Mostramos el resumen.
+    # Calcular cantidad de consultas procesadas
+
+    consultas_procesadas = (
+        consultas_resueltas
+        + consultas_derivadas
+        + consultas_error
+    )
+
+    # Calcular porcentajes
+
+    porcentaje_resolucion = (
+        consultas_resueltas / consultas_procesadas * 100
+        if consultas_procesadas > 0
+        else 0
+    )
+
+    porcentaje_derivacion = (
+        consultas_derivadas / consultas_procesadas * 100
+        if consultas_procesadas > 0
+        else 0
+    )
+
+    porcentaje_error = (
+        consultas_error / consultas_procesadas * 100
+        if consultas_procesadas > 0
+        else 0
+    )
+
+    # Resumen de procesamiento
+
+    print("\n" + "=" * 50)
+    print("RESUMEN DE PROCESAMIENTO")
+    print("=" * 50)
+
+    print(f"Consultas encontradas: {consultas_encontradas}")
+    print(f"Consultas omitidas: {consultas_omitidas}")
+    print(f"Consultas procesadas: {consultas_procesadas}")
+
+    print("-" * 50)
+
+    print(
+        f"Consultas resueltas (resolved): "
+        f"{consultas_resueltas}"
+    )
+
+    print(
+        f"Consultas derivadas (needs_review): "
+        f"{consultas_derivadas}"
+    )
+
+    print(
+        f"Consultas con errores (error): "
+        f"{consultas_error}"
+    )
+
+    print("-" * 50)
+
+    if consultas_procesadas > 0:
+
+        print(
+            f"Porcentaje de resolución: "
+            f"{porcentaje_resolucion:.2f}%"
+        )
+
+        print(
+            f"Porcentaje de derivación: "
+            f"{porcentaje_derivacion:.2f}%"
+        )
+
+        print(
+            f"Porcentaje de errores: "
+            f"{porcentaje_error:.2f}%"
+        )
+
+    else:
+
+        print(
+            "No hay porcentajes: "
+            "no se procesaron consultas nuevas."
+        )
+
+    print("=" * 50)
+
+    # Resumen de rendimiento
+
     print("\n" + "=" * 50)
     print("RESUMEN DE RENDIMIENTO")
     print("=" * 50)
 
-    print(f"Consultas procesadas: {cantidad_consultas}")
+    print(f"Trabajadores simultáneos: {max_workers}")
+    print("Webhooks utilizados: 1")
+
+    print(
+        f"Consultas con tiempo registrado: "
+        f"{cantidad_consultas}"
+    )
 
     print(
         f"Tiempo total de ejecución: "
@@ -383,6 +534,18 @@ def procesar_consultas():
 
     print("=" * 50)
 
-    print(f"Proceso finalizado. Estados guardados en: {state_file}")
+    if consultas_procesadas > 0:
+
+        print(
+            f"Proceso finalizado. Estados guardados en: "
+            f"{state_file}"
+        )
+
+    else:
+
+        print(
+            "Proceso finalizado. "
+            "No se modificaron los estados."
+        )
 
     return 0
