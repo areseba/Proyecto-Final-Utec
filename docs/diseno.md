@@ -83,51 +83,51 @@ Gemini no constituye una fuente de información independiente. Su función es in
 ### 2.2. Esquema general de arquitectura
 
 ```text
-                 EJECUCIÓN DE PYTHON
+                  EJECUCIÓN DE PYTHON
                          |
                          v
-               Leer archivos inbox/
+                Leer archivos inbox/
                          |
                          v
-              Consultar data/state.json
+               Consultar data/state.json
                          |
                          v
-           Cargar base de conocimiento
-                  una sola vez
+            Cargar base de conocimiento
+                   una sola vez
                          |
                          v
-             Crear seis trabajadores
+              Crear seis trabajadores
                          |
-              +----------+----------+
-              |          |          |
-              v          v          v
-           Consulta   Consulta   Consulta
-              |          |          |
-              +----------+----------+
-                         |
-                         v
-                Un único Webhook
+               +----------+----------+
+               |          |          |
+               v          v          v
+            Consulta   Consulta   Consulta
+               |          |          |
+               +----------+----------+
                          |
                          v
-                    Edit Fields
+                 Un único Webhook
                          |
                          v
-                Gemini 3.5 Flash Lite
+                     Edit Fields
                          |
                          v
-                  Code (JavaScript)
+                 Gemini 3.5 Flash Lite
                          |
                          v
-                  Respuesta JSON
+                   Code (JavaScript)
                          |
                          v
-               Validación en Python
+                   Respuesta JSON
                          |
                          v
-               Actualizar estado JSON
+                Validación en Python
                          |
                          v
-           Mostrar resultados individuales
+                Actualizar estado JSON
+                         |
+                         v
+            Mostrar resultados individuales
                          |
                          v
               Mostrar resumen y métricas
@@ -167,6 +167,8 @@ El procesamiento comienza cuando se ejecuta el programa Python.
 15. Si ocurre un error técnico, registra el identificador y el motivo correspondiente.
 16. El hilo principal recibe los resultados de los trabajadores y centraliza las actualizaciones del estado.
 17. Finalmente, Python guarda los resultados en `data/state.json` y muestra los resultados y las métricas de ejecución en la terminal.
+15. Si ocurre un error técnico, registra el identificador de la consulta y el motivo correspondiente.
+16. Finalmente, Python guarda los resultados en `data/state.json` y muestra un resumen de ejecución en la terminal.
 
 ### 3.1. Datos enviados al Webhook
 
@@ -270,7 +272,7 @@ Cada respuesta resuelta deberá incluir las fuentes utilizadas para respaldar la
 
 En las consultas que contienen varias preguntas, si alguna parte no puede resolverse, se derivará la consulta completa. De esta manera se evita entregar respuestas parciales o incompletas.
 
-### 4.4. Uso responsable de la inteligencia artificial
+### 4.4. Criterios generales de uso responsable de la inteligencia artificial
 
 Se decidió utilizar la inteligencia artificial como una herramienta de apoyo para el análisis, la clasificación y la generación de respuestas a las consultas, estableciendo límites claros sobre su funcionamiento y alcance.
 
@@ -281,12 +283,12 @@ Para garantizar un uso responsable de la inteligencia artificial, se establecier
 - **Confiabilidad:** las respuestas deberán estar respaldadas por información verificable de la base de conocimiento.
 - **Transparencia:** se deberán identificar las fuentes utilizadas para generar cada respuesta resuelta.
 - **Supervisión humana:** cuando exista información insuficiente, ambigüedad o incertidumbre, la consulta deberá derivarse a revisión humana.
-- **Privacidad y seguridad:** se evitará enviar, almacenar o exponer datos personales o sensibles que no sean necesarios para el procesamiento de las consultas.
+- **Privacidad y seguridad:** se evitará enviar, almacenar o exponer datos personales o sensibles que no sean necesarios para el procesamiento.
 - **Imparcialidad:** se buscará generar respuestas objetivas, evitando prejuicios, discriminación y opiniones personales.
 - **Limitación del alcance:** la inteligencia artificial deberá responder únicamente consultas relacionadas con los temas institucionales definidos en el proyecto.
 - **Responsabilidad:** el equipo será responsable de revisar el funcionamiento del sistema, detectar posibles respuestas incorrectas y realizar las correcciones necesarias.
 
-Se reconoce que la inteligencia artificial puede cometer errores, interpretar incorrectamente una consulta o generar información que parezca correcta sin serlo. Por este motivo, no se considerará a Gemini como una fuente de información independiente, sino como una herramienta para interpretar y organizar la información disponible.
+Se reconoce que la inteligencia artificial puede cometer errores, interpretar incorrectamente una consulta o generar información que parezca correcta sin estar respaldada. Por este motivo, no se considerará a Gemini como una fuente de información independiente, sino como una herramienta para interpretar y organizar la información disponible.
 
 El objetivo es aprovechar las ventajas de la inteligencia artificial sin sustituir completamente el criterio humano, promoviendo un sistema confiable, transparente, seguro y responsable.
 
@@ -440,6 +442,8 @@ La configuración utilizada en las pruebas recientes es la siguiente:
 
 **Workflow candidato de n8n:**
 
+**Workflow n8n:**
+
 1. Webhook.
 2. Edit Fields.
 3. Message a Model (Gemini 3.5 Flash Lite).
@@ -528,7 +532,187 @@ La versión de cuatro etapas se mantiene como candidata para la configuración f
 
 Para cerrar la comparación se requiere repetir las dos ejecuciones con los mismos quince archivos y revisar los casos funcionales detectados.
 
-## 10. Conclusión del diseño
+## 10. Uso responsable de IA
+
+El proyecto incorpora inteligencia artificial para analizar, clasificar y responder consultas institucionales del Centro Horizonte. Debido a que las respuestas pueden influir en la información que reciben las personas interesadas en la institución, se considera necesario identificar los riesgos, las limitaciones y las responsabilidades asociadas al uso de esta tecnología.
+
+El objetivo es utilizar la inteligencia artificial como una herramienta de apoyo, manteniendo criterios de equidad, justicia, transparencia, privacidad y supervisión humana.
+
+### 10.1. Datos y documentación utilizada
+
+El sistema utiliza como fuente de información la documentación institucional almacenada en la base de conocimiento `knowledge/knowledge_base.md` y las consultas escritas en archivos de texto de la carpeta `inbox/`.
+
+La documentación se proporciona a Gemini como contexto para interpretar las preguntas y generar respuestas. **No se utiliza para entrenar ni modificar el modelo.**
+
+La calidad de las respuestas depende directamente de la información disponible. Si la documentación está incompleta, desactualizada o contiene contradicciones, el sistema puede generar respuestas insuficientes o derivar consultas que podrían resolverse con información más precisa.
+
+También pueden existir diferencias en la interpretación de preguntas según su redacción. Por ejemplo, una pregunta incompleta, con errores ortográficos o que utilice expresiones diferentes a las de la documentación puede dificultar la identificación de la información correspondiente.
+
+**Medidas implementadas:**
+
+- Se estableció que Gemini debe utilizar exclusivamente la base de conocimiento proporcionada.
+- Se definió que las consultas sin información suficiente deben pasar a `needs_review`.
+- Se establecieron categorías y fuentes documentales para organizar y respaldar las respuestas.
+- Se decidió derivar la consulta completa a revisión humana cuando alguna de sus partes no pueda resolverse.
+
+**Mejoras pendientes:**
+
+- Establecer un procedimiento periódico de revisión y actualización de la documentación.
+- Incorporar pruebas con preguntas equivalentes redactadas de distintas maneras.
+- Evaluar el comportamiento ante errores ortográficos, expresiones coloquiales y preguntas incompletas.
+- Detectar y corregir contradicciones o información duplicada en la base documental.
+
+### 10.2. Herramientas, procesos y transparencia
+
+Para desarrollar la solución se utilizaron Python, n8n y Gemini 3.5 Flash Lite.
+
+Python administra los archivos, la concurrencia, la validación de las respuestas y la persistencia de los resultados. n8n coordina el flujo de procesamiento mediante un Webhook y los nodos correspondientes. Gemini interpreta las consultas utilizando la documentación institucional.
+
+Durante el desarrollo se evaluaron distintas configuraciones de trabajadores y Webhooks. Finalmente, se eligió un único Webhook y seis trabajadores simultáneos, priorizando un equilibrio entre rendimiento y simplicidad.
+
+La utilización de inteligencia artificial implica que una respuesta puede parecer correcta sin estar completamente respaldada por la documentación. Por este motivo, se establecieron instrucciones para limitar las respuestas a la información disponible y se implementaron validaciones en Python.
+
+**Medidas implementadas:**
+
+- Uso de una base de conocimiento como fuente de información.
+- Identificación de las fuentes documentales utilizadas en las respuestas resueltas.
+- Validación de los seis campos del objeto JSON: `id`, `category`, `status`, `answer`, `reason` y `sources`.
+- Comprobación de la coherencia entre los estados y el contenido de las respuestas.
+- Registro de errores técnicos y conservación de los resultados.
+- Pruebas funcionales y técnicas con doce consultas.
+
+La validación final permitió obtener ocho consultas `resolved`, cuatro `needs_review` y ningún error técnico. Estos resultados demuestran el funcionamiento esperado en el conjunto de pruebas utilizado, pero no garantizan que el sistema responda correctamente ante cualquier consulta futura.
+
+**Mejoras pendientes:**
+
+- Ampliar el conjunto de pruebas con preguntas más variadas y casos límite.
+- Evaluar periódicamente la precisión de las respuestas y la clasificación.
+- Incorporar una revisión humana sistemática de las respuestas antes de utilizarlas en un entorno real.
+- Mantener un registro de los cambios realizados en las instrucciones y en la base de conocimiento.
+
+Las decisiones y pruebas realizadas durante el desarrollo se encuentran documentadas en `docs/bitacora.md` y `docs/pruebas.md`.
+
+### 10.3. Equidad, justicia y posibles sesgos
+
+El sistema debe ofrecer un tratamiento coherente a consultas que solicitan información equivalente, independientemente de la forma en que estén redactadas.
+
+Un posible riesgo es que Gemini interprete de manera diferente preguntas similares debido a diferencias en el vocabulario, la extensión, los errores de escritura o la forma de expresarse de cada persona.
+
+Esto podría provocar que algunas consultas reciban respuestas y otras sean derivadas a revisión humana, aunque ambas busquen obtener la misma información.
+
+También existe el riesgo de que la documentación disponible represente de manera incompleta determinados temas, lo que podría generar respuestas desiguales para personas que consultan sobre diferentes aspectos de la institución.
+
+**Medidas implementadas:**
+
+- Se definió una misma base documental para todas las consultas.
+- Se establecieron categorías y criterios de respuesta comunes.
+- Se estableció la derivación a revisión humana cuando no existe información suficiente.
+- Se limitó la generación de respuestas a información respaldada por la documentación.
+
+**Mejoras pendientes:**
+
+- Comparar cómo responde el sistema ante preguntas equivalentes con diferentes redacciones.
+- Incorporar casos de prueba que permitan detectar diferencias injustificadas en la clasificación.
+- Revisar que la documentación cubra de manera equilibrada los distintos temas institucionales.
+- Evaluar periódicamente posibles respuestas discriminatorias o interpretaciones sesgadas.
+
+La revisión de estos aspectos permitirá mejorar la consistencia del sistema y reducir el riesgo de ofrecer un tratamiento desigual a las personas usuarias.
+
+### 10.4. Seguridad y privacidad
+
+En la arquitectura implementada, Python envía a n8n el identificador de la consulta, su pregunta y el contenido de la base de conocimiento. n8n transmite esos datos a Gemini para realizar el análisis.
+
+Los resultados se almacenan localmente en `data/state.json`, mientras que los archivos originales permanecen en `inbox/`.
+
+Por lo tanto, la información incluida en las consultas y en la documentación puede salir del entorno local al utilizar el servicio externo de inteligencia artificial.
+
+En un entorno real, las consultas podrían contener nombres, teléfonos, direcciones, datos académicos u otra información personal. Su envío sin controles adecuados podría generar riesgos para la privacidad de estudiantes, familias y personal de la institución.
+
+**Medidas implementadas:**
+
+- Se utiliza un prototipo de una institución educativa ficticia.
+- Los resultados del procesamiento se guardan localmente mediante archivos JSON.
+- Se utiliza documentación institucional como contexto para procesar las consultas.
+
+**Mejoras pendientes:**
+
+- Anonimizar o eliminar datos personales antes de enviar consultas a Gemini.
+- Proteger las claves API y credenciales mediante variables de entorno o mecanismos seguros de almacenamiento.
+- Evitar incluir credenciales, tokens o información sensible en el repositorio y en las capturas de pantalla.
+- Revisar los archivos y evidencias antes de compartirlos o realizar la entrega.
+- Definir políticas de acceso, conservación y eliminación de datos.
+- Revisar las condiciones de privacidad y tratamiento de datos del proveedor de inteligencia artificial antes de utilizar información real.
+
+El prototipo no debe utilizarse para procesar consultas con datos personales reales sin implementar previamente estas medidas y verificar las condiciones de seguridad correspondientes.
+
+### 10.5. Funcionalidades, alcance y supervisión humana
+
+El sistema está diseñado para procesar consultas relacionadas con la información institucional disponible: institución, cursos, inscripciones, horarios, calendario y certificaciones.
+
+No está diseñado para tomar decisiones administrativas, resolver situaciones particulares que requieran evaluar documentación personal ni sustituir la atención humana.
+
+Se establecieron tres estados para comunicar el resultado del procesamiento:
+
+- `resolved`: la consulta pudo responderse con información disponible en la base de conocimiento.
+- `needs_review`: la consulta presenta ambigüedad, información insuficiente, está fuera del alcance o necesita intervención humana.
+- `error`: ocurrió un problema técnico durante el procesamiento.
+
+Esta distinción permite evitar que una consulta sin respuesta documental sea tratada como un error técnico o que el sistema presente una respuesta no fundamentada como si fuera válida.
+
+Cuando una consulta queda en `needs_review`, el sistema registra el motivo y no genera una respuesta definitiva. La intervención de una persona es necesaria para analizar el caso y proporcionar la información correspondiente.
+
+**Medidas implementadas:**
+
+- Definición de los estados `resolved`, `needs_review` y `error`.
+- Validación de la coherencia entre el estado, la respuesta y el motivo.
+- Derivación de consultas ambiguas o insuficientemente documentadas.
+- Exclusión de consultas fuera del alcance institucional.
+- Conservación del estado para evitar procesamientos innecesarios.
+
+**Mejoras pendientes:**
+
+- Definir un procedimiento operativo para que una persona responsable atienda las consultas derivadas.
+- Incorporar un mecanismo para registrar la resolución humana de cada consulta.
+- Comunicar claramente a las personas usuarias que las respuestas automáticas pueden requerir verificación.
+- Establecer un canal de contacto con la institución para consultas que no puedan resolverse automáticamente.
+
+### 10.6. Riesgos, consecuencias y acciones de mejora
+
+| Riesgo o limitación | Posible consecuencia | Medida para reducirlo |
+|---|---|---|
+| Documentación incompleta o desactualizada | Respuestas incorrectas o derivaciones innecesarias. | Revisar y actualizar la base de conocimiento. |
+| Preguntas ambiguas o con errores de escritura | Interpretaciones incorrectas o clasificación inadecuada. | Ampliar las pruebas con distintas formas de redacción. |
+| Respuestas no respaldadas por la documentación | Desinformación para las personas usuarias. | Mantener restricciones, validar fuentes y realizar revisión humana. |
+| Diferencias de interpretación entre consultas equivalentes | Tratamiento desigual de las personas. | Comparar resultados con preguntas equivalentes. |
+| Datos personales enviados al proveedor externo | Exposición de información sensible. | Anonimizar los datos y establecer controles de privacidad. |
+| Falta de seguimiento de consultas derivadas | Consultas sin resolver para las personas usuarias. | Implementar un procedimiento de revisión y seguimiento humano. |
+
+Las medidas implementadas permiten reducir algunos de estos riesgos en el prototipo, pero no eliminan completamente las limitaciones propias de los modelos de inteligencia artificial ni sustituyen los controles necesarios para un uso institucional real.
+
+### 10.7. Comunicación de las limitaciones a las personas usuarias
+
+Si la solución se implementara en un entorno real, sería necesario informar que las respuestas son generadas automáticamente a partir de la documentación institucional disponible y que pueden requerir confirmación.
+
+También se debería explicar que:
+
+- El sistema no dispone de información que no esté incluida en su base de conocimiento.
+- Algunas consultas pueden necesitar revisión por parte de una persona.
+- Las respuestas automáticas no sustituyen las comunicaciones oficiales de la institución.
+- No se deben incluir datos personales o sensibles que no sean necesarios.
+
+La transparencia sobre estas limitaciones permite establecer expectativas adecuadas y evita que las personas consideren las respuestas automáticas como decisiones institucionales definitivas.
+
+### 10.8. Conclusión sobre el uso responsable de IA
+
+El desarrollo permitió incorporar mecanismos para limitar las respuestas a la documentación disponible, validar los resultados, diferenciar los errores técnicos de las consultas que requieren revisión y conservar la información del procesamiento.
+
+Las pruebas realizadas con doce consultas permitieron comprobar el funcionamiento de estos mecanismos en el conjunto evaluado. Sin embargo, todavía existen mejoras necesarias para ampliar la evaluación de posibles sesgos, proteger información personal en un entorno real y formalizar la supervisión humana.
+
+Se considera que la inteligencia artificial debe utilizarse como herramienta de apoyo y no como sustituto del criterio humano. La calidad de las respuestas depende de la documentación, de las instrucciones proporcionadas y de los controles aplicados durante el procesamiento.
+
+Por este motivo, la implementación responsable requiere no solamente que el sistema funcione técnicamente, sino también que sus límites sean conocidos, sus resultados puedan revisarse y las personas usuarias reciban información clara sobre su funcionamiento.
+
+## 11. Conclusión del diseño
 
 La solución desarrollada permite integrar Python, n8n y Gemini para gestionar consultas institucionales mediante un flujo automatizado.
 
