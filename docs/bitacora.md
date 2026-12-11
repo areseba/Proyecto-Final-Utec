@@ -504,3 +504,90 @@ Se actualizó el código de `processor.py` para eliminar la distribución entre 
 También se mejoró la función `mostrar_respuesta()` de `utils.py` para visualizar en la terminal las preguntas recibidas, los estados de procesamiento y las respuestas generadas, facilitando el seguimiento de la ejecución.
 
 La nueva configuración quedó preparada para realizar una prueba completa de las doce consultas y obtener las métricas definitivas de rendimiento.
+
+### Sesión del 11/12/2026
+
+- Proyecto: Sistema inteligente de gestión de consultas.
+- Equipo: Daniel Gallo, Sebastián Arellano y Pedro Leites.
+
+### Objetivo de la sesión
+
+Continuar con la validación y mejora del sistema inteligente de gestión de consultas, actualizar la configuración y los criterios utilizados en el workflow de n8n y Gemini, evaluar diferentes alternativas de procesamiento y comenzar la preparación de la presentación para la defensa del proyecto final.
+
+### Actividades realizadas
+
+- **Actualización de los archivos JSON del workflow**
+
+Se actualizaron los archivos JSON correspondientes al workflow de n8n, incorporando los cambios realizados durante el proceso de mejora y optimización.
+
+Se buscó mantener actualizada la configuración del workflow y conservar una versión de los cambios realizados para facilitar su revisión, respaldo y presentación como parte de la implementación del proyecto.
+
+- **Actualización de los criterios del prompt de Gemini**
+
+Se revisaron y actualizaron las instrucciones del prompt utilizado por Gemini para mejorar la interpretación de las consultas y mantener la coherencia con los criterios definidos para el sistema.
+
+Se ajustaron los criterios de procesamiento y clasificación de las respuestas, buscando que el modelo respete la información disponible en la base de conocimiento y mantenga un comportamiento consistente con las reglas establecidas en el proyecto.
+
+- **Pruebas con diferentes configuraciones del workflow**
+
+Se realizaron pruebas utilizando dos configuraciones diferentes de n8n:
+
+  - Workflow de cuatro etapas.
+  - Workflow de seis etapas.
+
+El objetivo fue comparar el funcionamiento de ambas alternativas, observar el comportamiento de los nodos involucrados y evaluar las posibilidades de optimización del procesamiento de las consultas.
+
+Estas pruebas permitieron continuar analizando la estructura del workflow y determinar qué configuración resulta más conveniente para la implementación final.
+
+- **Mejora del resumen de procesamiento en pantalla**
+
+Se incorporó información adicional a la visualización del resumen de procesamiento del sistema.
+
+El objetivo fue facilitar la interpretación de los resultados obtenidos al finalizar la ejecución y proporcionar una visión general del comportamiento del procesador.
+
+Se amplió la información presentada en pantalla para distinguir las consultas que fueron respondidas correctamente, las que fueron derivadas a revisión humana y las que presentaron errores técnicos.
+
+Esta mejora permite consultar de forma más clara los resultados generales de cada ejecución y facilita el seguimiento y la evaluación del funcionamiento del sistema.
+
+- **Inicio de la preparación de la defensa del proyecto final**
+
+Se comenzó a trabajar en la presentación que se utilizará para la defensa del proyecto final.
+
+Se inició la organización del contenido que permitirá explicar el problema abordado, los objetivos del sistema, las tecnologías utilizadas, la arquitectura implementada, el funcionamiento general y las principales decisiones técnicas adoptadas durante el desarrollo.
+
+También se comenzó a estructurar la presentación de los resultados obtenidos y las pruebas realizadas para demostrar el funcionamiento del sistema.
+
+### Problemas encontrados y resolución
+
+Durante la sesión se continuó trabajando sobre distintas configuraciones del workflow y los criterios de generación de respuestas de Gemini.
+
+Se consideró necesario comparar alternativas de cuatro y seis etapas para evaluar su funcionamiento y determinar cuál se adapta mejor a los objetivos de rendimiento y simplicidad del proyecto.
+
+También se identificó la importancia de mejorar la información presentada al finalizar el procesamiento, de manera que los resultados puedan interpretarse fácilmente tanto durante las pruebas como en la demostración del sistema.
+
+### Decisiones y criterios acordados
+
+- Mantener actualizados los archivos JSON del workflow de n8n.
+- Revisar y ajustar los criterios del prompt de Gemini para conservar la coherencia con las reglas de clasificación del proyecto.
+- Comparar las configuraciones de cuatro y seis etapas antes de establecer la versión definitiva del workflow.
+- Mejorar la información del resumen de procesamiento en pantalla, diferenciando las consultas resueltas, derivadas a revisión humana y aquellas que presentaron errores.
+- Comenzar a preparar la presentación de la defensa, incluyendo los aspectos funcionales y técnicos más importantes del proyecto.
+- Mantener la documentación del proyecto actualizada con los cambios realizados y las pruebas efectuadas.
+
+### Tareas pendientes
+
+- Continuar comparando los resultados de las pruebas realizadas con los workflows de cuatro y seis etapas.
+- Determinar qué configuración se utilizará en la versión definitiva.
+- Verificar que los criterios actualizados del prompt produzcan resultados coherentes con la base de conocimiento.
+- Comprobar que el resumen de procesamiento muestre correctamente las cantidades de consultas resueltas, derivadas y con errores.
+- Completar la presentación para la defensa del proyecto final.
+- Organizar las evidencias de funcionamiento, pruebas y resultados para utilizarlas durante la exposición.
+- Revisar y actualizar la documentación final del proyecto.
+
+### Estado al finalizar la sesión
+
+Se avanzó en la actualización de los archivos JSON del workflow y en la revisión de los criterios del prompt de Gemini. También se realizaron pruebas con dos configuraciones de n8n, una de cuatro etapas y otra de seis etapas, con el propósito de evaluar alternativas para el funcionamiento definitivo del sistema.
+
+Se incorporó información adicional al resumen de procesamiento mostrado en pantalla, permitiendo distinguir los resultados de las consultas resueltas, derivadas a revisión humana y con errores técnicos.
+
+Finalmente, se comenzó a preparar la presentación para la defensa del proyecto final, iniciando la organización de los contenidos técnicos y funcionales que permitirán explicar el desarrollo, la arquitectura, las decisiones adoptadas y los resultados alcanzados por el equipo.
