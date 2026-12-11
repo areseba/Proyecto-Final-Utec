@@ -1,5 +1,3 @@
-
-
 """Procesa las consultas del Centro Horizonte mediante un Webhook de n8n."""
 
 import sys

@@ -1,20 +1,20 @@
 {
-  "name": "prueba",
+  "name": "utec_final",
   "nodes": [
     {
       "parameters": {
         "httpMethod": "POST",
-        "path": "consultas-optimizadas",
+        "path": "consultas",
         "responseMode": "lastNode",
         "options": {}
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.2,
       "position": [
-        -640,
-        -288
+        -544,
+        -304
       ],
-      "id": "3e58825a-7351-4832-b5c3-9df637da2b0a",
+      "id": "635b8cba-e944-4de9-83ab-1c9979120f0b",
       "name": "Webhook",
       "webhookId": "3c5f3a1c-38b2-492c-896a-c46a0ab073a3",
       "alwaysOutputData": false
@@ -48,10 +48,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        -464,
-        -288
+        -368,
+        -304
       ],
-      "id": "20bc08f8-e952-4364-b92f-39774ef5a19a",
+      "id": "43dd73f6-fd19-4960-a3cb-7f5bbb518f93",
       "name": "Edit Fields"
     },
     {
@@ -77,10 +77,10 @@
       "type": "@n8n/n8n-nodes-langchain.googleGemini",
       "typeVersion": 1.2,
       "position": [
-        -240,
-        -288
+        -144,
+        -304
       ],
-      "id": "7d551987-c4c2-4a54-a313-65f3ab72f9f6",
+      "id": "0017192d-12dc-4ab8-ab79-1424c70ea616",
       "name": "Message a model",
       "retryOnFail": true,
       "waitBetweenTries": 5000,
@@ -98,10 +98,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        128,
-        -288
+        224,
+        -304
       ],
-      "id": "25a84659-c802-4fbe-bc72-40d2c75953a1",
+      "id": "126eb702-0322-4249-82d1-63512609a97d",
       "name": "Code in JavaScript"
     }
   ],
@@ -146,11 +146,11 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "0a6049ee-b9eb-4195-995e-de65856c4c5e",
+  "versionId": "d7ae8486-4630-4072-bd12-5b29d78738c5",
   "meta": {
     "instanceId": "3988061a690dc776825bad2900a408ad1463e2b51767cc51958a2779202a4cca"
   },
   "nodeGroups": [],
-  "id": "Jjt4qMWKzgnbikur",
+  "id": "dx7GrAUccObDuz8O",
   "tags": []
 }

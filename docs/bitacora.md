@@ -277,7 +277,7 @@ Se comprobó que el modelo recibía los datos de la consulta individual:
     - Identificador de la consulta.
     - Pregunta del usuario.
     - Contenido de la base de conocimiento institucional.
-Durante las pruebas se detectaron errores de ejecución en el nodo de Gemini, incluyendo respuestas HTTP 400 y HTTP 500.
+Durante las pruebas se detectaron errores de ejecución en el nodo de Message model, incluyendo respuestas HTTP 400, HTTP 404 y HTTP 500.
 Se revisó la configuración de los mensajes del nodo, identificándose una posible duplicación de instrucciones en el mensaje de sistema. Se analizaron ajustes para separar correctamente las instrucciones del contenido de la consulta.
 
 - Mejora del prompt de Gemini
@@ -315,7 +315,9 @@ resolved	8
 needs_review	4
 error	0
 Total	12
-Las pruebas permitieron comprobar que:
+
+- Las pruebas permitieron comprobar que:
+
     - Las consultas con información suficiente recibieron respuestas respaldadas por la documentación.
     - Las consultas sobre información no publicada fueron derivadas a revisión humana.
     - Las preguntas ambiguas no recibieron respuestas basadas en suposiciones.
@@ -324,12 +326,14 @@ Las pruebas permitieron comprobar que:
     - No se registraron errores técnicos en la última ejecución funcional.
 
 - Problemas encontrados y resolución
+
     - Durante las pruebas se presentó un error HTTP 500 al ejecutar el workflow de n8n.
     - Luego de revisar el problema, se decidió eliminar el workflow que presentaba el error y volver a importar una versión anterior del workflow que había funcionado correctamente.
     - Después de la reimportación, se realizaron nuevas pruebas y se comprobó que el Webhook volvió a procesar las consultas correctamente.
     - La solución aplicada fue recuperar una versión funcional del workflow mediante su eliminación y posterior importación. No se atribuye la resolución del error a cambios en el prompt de Gemini.
 
 - Decisiones y criterios acordados
+
     - Mantener la base de conocimiento como única fuente autorizada para responder.
     - Utilizar resolved solamente cuando exista evidencia suficiente.
     - Utilizar needs_review cuando falte información o exista ambigüedad.
@@ -346,5 +350,157 @@ Las pruebas permitieron comprobar que:
     - Verificar la exportación y conservación del workflow definitivo.
 
 - Estado al finalizar la sesión
+
 Se avanzó en la mejora del prompt y en la validación del comportamiento del sistema. La última ejecución funcional de las doce consultas presentó ocho respuestas resueltas, cuatro derivaciones a revisión humana y ningún error técnico.
 La política de respuestas respaldadas por documentación y derivación de consultas incompletas o sin información suficiente quedó reflejada en el prompt de Gemini.
+
+### Sesión del 10/12/2026
+
+- Proyecto: Sistema inteligente de gestión de consultas.
+- Equipo: Daniel Gallo, Sebastián Arellano y Pedro Leites.
+
+### Objetivo de la sesión
+
+Continuar con la optimización del sistema de gestión de consultas, analizar los resultados de rendimiento obtenidos con diferentes configuraciones de concurrencia y Webhooks, y simplificar la arquitectura para establecer una configuración final más sencilla y eficiente.
+
+### Actividades realizadas
+
+- Pruebas de rendimiento con diferentes configuraciones
+
+Se realizaron pruebas utilizando doce consultas de la carpeta `inbox/`, modificando la cantidad de trabajadores simultáneos y la cantidad de Webhooks de n8n.
+
+Se evaluaron configuraciones con:
+
+- Seis trabajadores y dos Webhooks.
+- Ocho trabajadores y dos Webhooks.
+- Diez trabajadores y dos Webhooks.
+- Seis trabajadores y tres Webhooks.
+
+Se registraron los tiempos totales de ejecución, los tiempos acumulados de n8n, los tiempos de validación de Python y los promedios por consulta.
+
+- Resultados de las pruebas de rendimiento
+
+En los experimentos realizados con dos Webhooks se obtuvieron los siguientes resultados:
+
+| Trabajadores | Webhooks | Tiempo total |
+|---|---|---|
+| 6 | 2 | 7.421 segundos |
+| 6 | 2 | 7.588 segundos |
+| 8 | 2 | 7.323 segundos |
+| 10 | 2 | 7.336 segundos |
+| 6 | 2 | 7.349 segundos |
+
+En una prueba adicional con tres Webhooks y seis trabajadores se obtuvo un tiempo total de 7.253 segundos.
+
+En la última prueba con seis trabajadores y dos Webhooks se registraron:
+
+- Consultas procesadas: 12.
+- Tiempo total de ejecución: 7.349 segundos.
+- Tiempo acumulado de n8n: 42.513 segundos.
+- Tiempo acumulado de validación: 0.000169 segundos.
+- Tiempo promedio por consulta: 3.544 segundos.
+
+- Análisis de los resultados
+
+Se observó que aumentar la cantidad de trabajadores de seis a ocho o diez no produjo una mejora significativa en el tiempo total de ejecución.
+
+También se comprobó que utilizar más Webhooks no generaba una reducción suficientemente importante como para justificar una arquitectura más compleja.
+
+Los tiempos de validación de Python fueron prácticamente despreciables en comparación con el tiempo de comunicación y generación de respuestas en n8n y Gemini.
+
+Se tuvo en cuenta que el tiempo acumulado de n8n corresponde a la suma de los tiempos individuales de las consultas y puede superar el tiempo total de ejecución debido al procesamiento concurrente.
+
+- Optimización de `processor.py`
+
+Se decidió simplificar el código Python para trabajar nuevamente con un único Webhook.
+
+Se realizaron los siguientes cambios:
+
+- Eliminación de la configuración `webhook_url_2`.
+- Eliminación de la lógica de alternancia y distribución entre Webhooks.
+- Envío de todas las consultas pendientes a una única dirección de Webhook.
+- Mantenimiento de seis trabajadores simultáneos mediante `ThreadPoolExecutor`.
+- Conservación de la carga de la base de conocimiento una sola vez por ejecución.
+- Mantenimiento de la validación de respuestas.
+- Conservación del registro de errores y del almacenamiento de resultados en `data/state.json`.
+- Mantenimiento de las métricas de rendimiento.
+
+- Mejora de la visualización de resultados en `utils.py`
+
+Se modificó la función `mostrar_respuesta()` del archivo `utils.py` para que durante la ejecución del programa se puedan visualizar directamente en la terminal las preguntas recibidas y las respuestas generadas.
+
+La información mostrada incluye:
+
+- Identificador de la consulta.
+- Pregunta recibida desde el archivo correspondiente.
+- Estado del procesamiento (`resolved`, `needs_review` o `error`).
+- Categoría asignada.
+- Respuesta generada o motivo por el cual la consulta requiere revisión.
+
+Esta mejora facilita el seguimiento de las consultas durante la ejecución, permite comprobar los resultados obtenidos y ayuda a detectar posibles errores de procesamiento.
+
+- Actualización de la configuración
+
+Se estableció que `config.json` debe contener únicamente los siguientes parámetros:
+
+```json
+{
+  "webhook_url": "http://localhost:5678/webhook/consultas-optimizadas",
+  "inbox_dir": "inbox",
+  "state_file": "data/state.json"
+}
+```
+
+La dirección configurada debe coincidir con el Path del único Webhook activo en n8n.
+
+- Actualización de la documentación
+
+Se prepararon actualizaciones para los siguientes documentos:
+
+- `README.md`: instrucciones de configuración, requisitos y ejecución.
+- `docs/diseno.md`: arquitectura con un único Webhook y seis trabajadores.
+- `docs/pruebas.md`: registro de los experimentos de rendimiento y sus resultados.
+- `docs/bitacora.md`: registro de las actividades realizadas durante la sesión.
+
+### Problemas encontrados y resolución
+
+- Se observó que aumentar la cantidad de trabajadores no garantizaba una reducción del tiempo total.
+- La utilización de dos y tres Webhooks agregaba complejidad a la configuración y al código.
+- Se decidió eliminar la distribución entre Webhooks y centralizar las solicitudes en una única dirección.
+- Se mantuvo el procesamiento concurrente para aprovechar la posibilidad de ejecutar varias consultas simultáneamente.
+- Se identificó la necesidad de visualizar las preguntas y respuestas durante la ejecución. Se mejoró `mostrar_respuesta()` en `utils.py` para facilitar el seguimiento desde la terminal.
+
+### Decisiones y criterios acordados
+
+- Utilizar un único Webhook de n8n.
+- Mantener seis trabajadores simultáneos en Python.
+- Conservar la carga única de la base de conocimiento al comienzo de cada ejecución.
+- Mantener el procesamiento individual de cada consulta.
+- Conservar la validación del contrato JSON.
+- Mantener los estados `resolved`, `needs_review` y `error`.
+- Continuar utilizando `data/state.json` para almacenar los resultados.
+- Mantener las métricas de rendimiento para evaluar futuras optimizaciones.
+- Mostrar las preguntas y respuestas en la terminal mediante `mostrar_respuesta()` de `utils.py`.
+- Conservar las pruebas con dos y tres Webhooks como experimentos comparativos, sin incorporarlos a la arquitectura final.
+
+### Tareas pendientes
+
+- Ejecutar las doce consultas utilizando la nueva configuración de un único Webhook y seis trabajadores.
+- Registrar los tiempos reales de ejecución de esta configuración.
+- Comprobar que todas las respuestas se validen y se almacenen correctamente.
+- Verificar que la visualización de preguntas y respuestas en la terminal funcione correctamente.
+- Verificar que no se produzcan errores técnicos durante el procesamiento.
+- Incorporar los resultados definitivos a la documentación de pruebas.
+- Verificar la configuración y exportación del workflow definitivo de n8n.
+
+### Estado al finalizar la sesión
+
+Se analizaron diferentes configuraciones de concurrencia y distribución entre Webhooks. Los resultados mostraron que aumentar la cantidad de trabajadores o utilizar varios Webhooks no proporcionaba una mejora significativa del tiempo total de ejecución.
+
+Como resultado, se decidió simplificar la arquitectura y establecer como configuración seleccionada un único Webhook de n8n con seis trabajadores simultáneos en Python.
+
+Se actualizó el código de `processor.py` para eliminar la distribución entre Webhooks y mantener las funcionalidades de procesamiento, validación, persistencia y medición de tiempos.
+
+También se mejoró la función `mostrar_respuesta()` de `utils.py` para visualizar en la terminal las preguntas recibidas, los estados de procesamiento y las respuestas generadas, facilitando el seguimiento de la ejecución.
+
+La nueva configuración quedó preparada para realizar una prueba completa de las doce consultas y obtener las métricas definitivas de rendimiento.
