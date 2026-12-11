@@ -23,12 +23,15 @@ El alcance del prototipo comprende:
 - Validación de las respuestas recibidas.
 - Tratamiento de errores técnicos y posibilidad de reintentar consultas fallidas.
 - Registro de métricas de ejecución para evaluar el rendimiento del sistema.
+- Visualización de los resultados individuales y de un resumen general del procesamiento en la terminal.
 
 ## 2. Arquitectura de la solución
 
 La solución utiliza una arquitectura en la que Python administra el procesamiento de las consultas y n8n coordina la comunicación con Gemini mediante un Webhook HTTP.
 
 Se decidió utilizar un único Webhook y seis trabajadores simultáneos en Python. Esta configuración permite procesar varias consultas en paralelo sin necesidad de mantener diferentes endpoints de n8n.
+
+Durante las últimas pruebas se evaluaron dos versiones del workflow: una de cuatro etapas y otra de seis etapas. La versión de cuatro etapas se mantiene como candidata para la configuración definitiva por su menor complejidad y por los resultados observados, aunque la comparación debe repetirse utilizando exactamente el mismo conjunto de consultas.
 
 ### 2.1. Componentes principales
 
@@ -45,18 +48,24 @@ Es responsable de administrar el procesamiento general del sistema:
 - Recibir y validar las respuestas.
 - Registrar errores técnicos.
 - Guardar los resultados en `data/state.json`.
-- Mostrar los resultados y las métricas en la terminal.
+- Mostrar los resultados individuales de las consultas.
+- Presentar un resumen con las cantidades de consultas procesadas, resueltas, derivadas a revisión humana y con errores.
+- Registrar métricas de ejecución y rendimiento.
 
 **n8n**
 
-Coordina el procesamiento de cada consulta mediante un workflow compuesto por cuatro nodos:
+Coordina el procesamiento de cada consulta mediante un workflow.
+
+La versión de cuatro etapas está compuesta por:
 
 1. **Webhook:** recibe la consulta, su identificador y la base de conocimiento.
 2. **Edit Fields:** organiza los datos de entrada para preparar el mensaje que recibirá Gemini.
 3. **Message a Model:** envía la pregunta y la documentación a Gemini 3.5 Flash Lite.
 4. **Code (JavaScript):** interpreta la respuesta del modelo y prepara el objeto JSON que será devuelto a Python.
 
-La base de conocimiento ya no se lee desde un nodo de archivos de n8n. Python realiza esa tarea una sola vez y envía su contenido junto con cada consulta.
+También se implementó y probó una versión alternativa de seis etapas para comparar el funcionamiento y el rendimiento de ambas configuraciones.
+
+La base de conocimiento no se lee desde un nodo de archivos de n8n. Python realiza esa tarea una sola vez y envía su contenido junto con cada consulta.
 
 **Gemini**
 
@@ -118,8 +127,24 @@ Gemini no constituye una fuente de información independiente. Su función es in
                Actualizar estado JSON
                          |
                          v
-              Mostrar resultados y métricas
+           Mostrar resultados individuales
+                         |
+                         v
+              Mostrar resumen y métricas
 ```
+
+### 2.3. Versiones del workflow evaluadas
+
+Durante las pruebas se trabajó con dos configuraciones:
+
+| Configuración | Etapas | Finalidad |
+|---|---:|---|
+| Workflow de cuatro etapas | 4 | Configuración simplificada para procesar las consultas. |
+| Workflow de seis etapas | 6 | Configuración alternativa para comparar el procesamiento y el comportamiento. |
+
+Ambas versiones utilizan la integración con Python, un único Webhook y seis trabajadores simultáneos.
+
+La versión de cuatro etapas es la candidata para continuar con la implementación final. La selección se basa en la menor complejidad del flujo y en los resultados obtenidos durante las pruebas, sin considerar definitiva la comparación hasta repetirla con entradas idénticas.
 
 ## 3. Recorrido de una consulta
 
@@ -140,7 +165,8 @@ El procesamiento comienza cuando se ejecuta el programa Python.
 13. Python valida la estructura y el contenido de la respuesta recibida.
 14. Si la respuesta es válida, actualiza el resultado de la consulta.
 15. Si ocurre un error técnico, registra el identificador y el motivo correspondiente.
-16. Finalmente, Python guarda los resultados en `data/state.json` y muestra un resumen de ejecución en la terminal.
+16. El hilo principal recibe los resultados de los trabajadores y centraliza las actualizaciones del estado.
+17. Finalmente, Python guarda los resultados en `data/state.json` y muestra los resultados y las métricas de ejecución en la terminal.
 
 ### 3.1. Datos enviados al Webhook
 
@@ -172,6 +198,37 @@ El workflow devuelve un objeto JSON con seis campos:
 ```
 
 Python verifica que el identificador, la categoría, el estado, la respuesta, el motivo y las fuentes cumplan el contrato establecido.
+
+### 3.3. Presentación de resultados en la terminal
+
+Se mejoró la visualización de los resultados para facilitar el seguimiento de cada consulta y la interpretación de las ejecuciones.
+
+El sistema muestra información individual de cada consulta, incluyendo:
+
+- Identificador.
+- Pregunta.
+- Estado obtenido.
+- Categoría.
+- Respuesta, cuando fue resuelta.
+- Motivo de revisión o error, cuando corresponde.
+
+Al finalizar el procesamiento, presenta un resumen general con:
+
+- Consultas encontradas.
+- Consultas omitidas.
+- Consultas procesadas.
+- Consultas resueltas (`resolved`).
+- Consultas derivadas a revisión humana (`needs_review`).
+- Consultas con errores (`error`).
+- Porcentajes de resolución, derivación y error.
+- Cantidad de trabajadores simultáneos.
+- Cantidad de Webhooks utilizados.
+- Tiempo total de ejecución.
+- Tiempo acumulado de procesamiento en n8n.
+- Tiempo acumulado de validación en Python.
+- Tiempo promedio por consulta.
+
+Esta presentación permite conocer rápidamente el resultado de cada ejecución y facilita la comparación entre diferentes configuraciones.
 
 ## 4. Decisiones de diseño
 
@@ -253,6 +310,8 @@ Por ejemplo, si n8n no responde o se produce un problema de comunicación, Pytho
 
 Se decidió no realizar reintentos ilimitados dentro de una misma ejecución. Los errores podrán intentarse nuevamente en una ejecución posterior, conservando los resultados anteriores.
 
+En las pruebas recientes se detectó un error HTTP 500 en una consulta procesada mediante el workflow de seis etapas. Este caso permitió comprobar la importancia de registrar los errores y mantener la posibilidad de volver a procesar las consultas fallidas.
+
 ### 4.7. Procesamiento concurrente
 
 Inicialmente se evaluaron diferentes configuraciones de trabajadores y Webhooks para determinar cuál ofrecía un equilibrio adecuado entre rendimiento y simplicidad.
@@ -272,6 +331,10 @@ Se decidió registrar métricas para evaluar el comportamiento del sistema duran
 Se consideran:
 
 - Cantidad de consultas procesadas.
+- Cantidad de consultas resueltas.
+- Cantidad de consultas derivadas a revisión humana.
+- Cantidad de consultas con errores.
+- Porcentajes de resolución, derivación y error.
 - Tiempo total de ejecución.
 - Tiempo acumulado de procesamiento en n8n.
 - Tiempo acumulado de validación en Python.
@@ -280,6 +343,25 @@ Se consideran:
 Estas métricas permiten comparar configuraciones y observar dónde se concentra el tiempo de procesamiento.
 
 El tiempo acumulado de n8n representa la suma de las duraciones individuales de las solicitudes. Por este motivo puede ser superior al tiempo total de ejecución cuando las consultas se procesan simultáneamente.
+
+### 4.9. Criterios del prompt y control de respuestas
+
+Se actualizaron los criterios del prompt utilizado por Gemini para reforzar la fundamentación de las respuestas y reducir las clasificaciones incorrectas.
+
+Entre los criterios establecidos se encuentran:
+
+- Utilizar exclusivamente la base de conocimiento proporcionada.
+- No inventar datos ni completar información faltante mediante suposiciones.
+- No interpretar la ausencia de información como una respuesta negativa.
+- No confirmar actividades, modalidades o fechas futuras sin evidencia explícita.
+- Derivar a revisión humana las consultas ambiguas o incompletas.
+- Derivar la consulta completa cuando alguna de sus partes no pueda responderse.
+- Mantener el contrato JSON establecido.
+- Identificar correctamente las categorías y las fuentes documentales.
+
+Durante las pruebas se detectó que una consulta sobre cursos presenciales futuros fue respondida como `resolved`, a pesar de que la documentación no permitía confirmar si esos cursos se ofrecerían.
+
+Por este motivo se reforzó el criterio de que la falta de información confirmada debe producir `needs_review`, y no una respuesta negativa.
 
 ## 5. Alternativas consideradas
 
@@ -291,6 +373,7 @@ El tiempo acumulado de n8n representa la suma de las duraciones individuales de 
 | Lectura documental | Python carga la base de conocimiento una sola vez y la envía con cada consulta. | Leer la documentación desde un nodo de archivos de n8n en cada solicitud. |
 | Concurrencia | Seis trabajadores simultáneos en Python. | Procesamiento secuencial o con diferentes cantidades de trabajadores. |
 | Webhooks | Un único Webhook para todas las consultas. | Distribución entre dos o tres Webhooks. |
+| Workflow | Cuatro etapas como configuración candidata. | Workflow alternativo de seis etapas. |
 | Consultas parcialmente resolubles | Derivar la consulta completa a revisión humana. | Responder solamente la parte que se puede resolver. |
 | Errores técnicos | Registrar el error y permitir un nuevo intento en una ejecución posterior. | Reintentar continuamente hasta obtener una respuesta. |
 
@@ -316,8 +399,9 @@ Las actividades se organizaron en las siguientes etapas:
 2. **Diseño:** definición de la arquitectura, recorrido de los datos, responsabilidades y política de estados.
 3. **Desarrollo:** implementación del procesamiento en Python, configuración del flujo de n8n e integración con Gemini.
 4. **Pruebas:** ejecución de las consultas de ejemplo, validación de respuestas y revisión de errores.
-5. **Optimización:** pruebas con diferentes cantidades de trabajadores y Webhooks, medición de tiempos y selección de la configuración final.
+5. **Optimización:** pruebas con diferentes cantidades de trabajadores y Webhooks, medición de tiempos y selección de la configuración candidata.
 6. **Documentación:** actualización del diseño, registro de pruebas y elaboración de las evidencias del funcionamiento.
+7. **Preparación de la defensa:** elaboración de la presentación del proyecto y organización de los resultados, decisiones técnicas y evidencias para explicar el funcionamiento de la solución.
 
 ## 7. Revisión y colaboración
 
@@ -335,27 +419,33 @@ Se realizaron revisiones para comprobar:
 - Que la inteligencia artificial respete los límites y las instrucciones establecidos por el equipo.
 - Que la concurrencia y la persistencia funcionen correctamente.
 - Que las métricas permitan evaluar el rendimiento de las diferentes configuraciones.
+- Que las versiones alternativas del workflow se comparen utilizando las mismas consultas.
 
 Los cambios importantes, las dificultades encontradas y las decisiones del equipo se registran en `docs/bitacora.md`.
 
 La distribución de tareas puede modificarse según los avances y las necesidades que aparezcan durante el desarrollo.
 
-## 8. Configuración final del sistema
+## 8. Configuración del sistema
 
-La arquitectura implementada utiliza la siguiente configuración:
+La configuración utilizada en las pruebas recientes es la siguiente:
 
 **Procesamiento Python:**
+
 - Seis trabajadores simultáneos.
 - Un único Webhook.
 - Carga de la base de conocimiento una sola vez por ejecución.
 - Lectura de consultas desde `inbox/`.
 - Persistencia de resultados en `data/state.json`.
+- Presentación de resultados individuales y resumen general en la terminal.
 
-**Workflow n8n:**
+**Workflow candidato de n8n:**
+
 1. Webhook.
 2. Edit Fields.
 3. Message a Model (Gemini 3.5 Flash Lite).
 4. Code (JavaScript).
+
+También se conserva la versión alternativa de seis etapas para las pruebas comparativas.
 
 **Configuración del proyecto:**
 
@@ -373,11 +463,7 @@ La dirección del Webhook debe coincidir con el Path configurado en n8n y el wor
 
 Durante el desarrollo se realizaron pruebas funcionales, técnicas y comparativas de rendimiento.
 
-La validación final se completó utilizando la configuración de un único Webhook y seis trabajadores simultáneos.
-
-Se ejecutaron las doce consultas y se comprobaron las respuestas, los estados, el archivo de persistencia, la ausencia de errores técnicos, las métricas y la visualización de resultados en la terminal.
-
-Los resultados funcionales documentados fueron:
+Inicialmente se ejecutaron doce consultas, con los siguientes resultados:
 
 | Estado | Cantidad |
 |---|---:|
@@ -386,9 +472,61 @@ Los resultados funcionales documentados fueron:
 | error | 0 |
 | **Total** | **12** |
 
-La validación permitió comprobar que el sistema puede responder preguntas respaldadas por la documentación y derivar a revisión humana aquellas que presentan ambigüedad o información insuficiente.
+Posteriormente, el 11/12/2026, se realizaron pruebas con quince consultas utilizando las versiones de cuatro y seis etapas del workflow.
 
-También se completó la recopilación de evidencias de la ejecución final.
+### 9.1. Resultados del workflow de cuatro etapas
+
+| Estado | Cantidad |
+|---|---:|
+| resolved | 10 |
+| needs_review | 5 |
+| error | 0 |
+| **Total** | **15** |
+
+**Métricas de ejecución:**
+
+- Tiempo total: 22,522 segundos.
+- Tiempo acumulado n8n: 69,031 segundos.
+- Tiempo acumulado de validación Python: 0,000189 segundos.
+- Tiempo promedio por consulta: 4,603 segundos.
+
+### 9.2. Resultados del workflow de seis etapas
+
+| Estado | Cantidad |
+|---|---:|
+| resolved | 10 |
+| needs_review | 4 |
+| error | 1 |
+| **Total** | **15** |
+
+**Métricas de ejecución:**
+
+- Tiempo total: 22,913 segundos.
+- Tiempo acumulado n8n: 69,502 segundos.
+- Tiempo acumulado de validación Python: 0,000195 segundos.
+- Tiempo promedio por consulta: 4,634 segundos.
+
+### 9.3. Análisis de los resultados
+
+Ambas versiones procesaron quince consultas y obtuvieron diez respuestas con estado `resolved`.
+
+El workflow de cuatro etapas finalizó 0,391 segundos antes y no registró errores técnicos en esa ejecución. La versión de seis etapas registró un error HTTP 500 en `consulta_015`.
+
+Sin embargo, las ejecuciones no utilizaron exactamente los mismos archivos de entrada: la versión de cuatro etapas incluyó `consulta_017`, mientras que la de seis etapas incluyó `consulta_015`.
+
+Por lo tanto, los resultados sirven como una comparación inicial, pero no permiten afirmar que una versión sea definitivamente superior.
+
+También se identificó que `consulta_011` requiere revisión, porque la falta de información confirmada sobre cursos presenciales futuros no permite generar una respuesta negativa. En la prueba de seis etapas se detectó además una clasificación de categoría que requiere revisión en `consulta_013`.
+
+### 9.4. Estado de la validación
+
+La arquitectura de un único Webhook y seis trabajadores simultáneos fue ejecutada en las pruebas recientes.
+
+Se comprobó la carga de la base de conocimiento, la comunicación con n8n y Gemini, el procesamiento concurrente, la validación de las respuestas, la persistencia en JSON y la presentación de los resultados en la terminal.
+
+La versión de cuatro etapas se mantiene como candidata para la configuración final.
+
+Para cerrar la comparación se requiere repetir las dos ejecuciones con los mismos quince archivos y revisar los casos funcionales detectados.
 
 ## 10. Conclusión del diseño
 
@@ -396,13 +534,13 @@ La solución desarrollada permite integrar Python, n8n y Gemini para gestionar c
 
 La separación de responsabilidades permite que Python controle los archivos, la concurrencia, la validación y la persistencia; n8n coordine el procesamiento; y Gemini interprete las preguntas y genere respuestas basadas exclusivamente en la documentación proporcionada.
 
-Durante el desarrollo se evaluaron diferentes alternativas de procesamiento y se seleccionó una arquitectura simplificada de un único Webhook y seis trabajadores simultáneos.
+Durante el desarrollo se evaluaron diferentes alternativas de procesamiento y se seleccionó una arquitectura de un único Webhook y seis trabajadores simultáneos.
 
-Esta decisión permite mantener una solución más sencilla de administrar, con procesamiento concurrente y sin necesidad de distribuir las solicitudes entre múltiples endpoints.
+También se compararon dos versiones del workflow, una de cuatro etapas y otra de seis etapas. Los resultados iniciales favorecen a la versión de cuatro etapas por su menor complejidad y el comportamiento observado, aunque se requiere una prueba adicional con el mismo conjunto de consultas para confirmar la comparación.
 
-Las pruebas funcionales y técnicas permitieron comprobar el comportamiento esperado del prototipo, incluyendo la derivación de consultas que requieren intervención humana y el tratamiento de errores técnicos.
+Las pruebas realizadas permitieron comprobar las funciones principales del prototipo, incluyendo la generación de respuestas fundamentadas, la derivación a revisión humana, la validación del formato JSON, la persistencia de resultados y el tratamiento de errores técnicos.
 
-El diseño final prioriza la confiabilidad de las respuestas, la transparencia de las fuentes, la supervisión humana, la conservación de los resultados y el uso responsable de la inteligencia artificial.
+El diseño prioriza la confiabilidad de las respuestas, la transparencia de las fuentes, la supervisión humana, la conservación de los resultados y el uso responsable de la inteligencia artificial.
 
 ---
 
@@ -410,4 +548,4 @@ El diseño final prioriza la confiabilidad de las respuestas, la transparencia d
 **Proyecto:** Sistema inteligente de gestión de consultas — Centro Horizonte.  
 **Equipo:** Daniel Gallo, Sebastián Arellano y Pedro Leites.  
 **Tecnologías:** Python, n8n y Gemini.  
-**Estado:** diseño actualizado de acuerdo con la arquitectura implementada y validada.
+**Estado:** diseño actualizado con las pruebas de quince consultas y las dos versiones del workflow.
