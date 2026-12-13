@@ -119,6 +119,7 @@ def procesar_consultas():
 
     if not ruta_config.is_file():
         print(f"ERROR: No se encontró {ruta_config}.")
+        print("Comprueba que config.json esté en la carpeta principal del proyecto.")
         return 1
 
     try:
@@ -161,6 +162,7 @@ def procesar_consultas():
 
     if not knowledge_file.is_file():
         print("ERROR: No se encontró la base de conocimiento.")
+        print("Comprueba que knowledge_base.md esté dentro de la carpeta knowledge.")
         return 1
 
     try:
