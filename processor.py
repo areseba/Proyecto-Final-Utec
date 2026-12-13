@@ -206,6 +206,7 @@ def procesar_consultas():
 
     if not inbox_dir.is_dir():
         print(f"ERROR: No se encontró la carpeta {inbox_dir}.")
+        print("Comprueba que la carpeta Inbox esté dentro del proyecto.")
         return 1
 
     archivos = sorted(inbox_dir.glob("*.txt"))
