@@ -591,3 +591,62 @@ Se avanzó en la actualización de los archivos JSON del workflow y en la revisi
 Se incorporó información adicional al resumen de procesamiento mostrado en pantalla, permitiendo distinguir los resultados de las consultas resueltas, derivadas a revisión humana y con errores técnicos.
 
 Finalmente, se comenzó a preparar la presentación para la defensa del proyecto final, iniciando la organización de los contenidos técnicos y funcionales que permitirán explicar el desarrollo, la arquitectura, las decisiones adoptadas y los resultados alcanzados por el equipo.
+
+# Sesiones del 12 y 13/12/2026
+
+- **Proyecto:** Sistema inteligente de gestión de consultas.
+- **Equipo:** Daniel Gallo, Sebastián Arellano y Pedro Leites.
+
+## Objetivo de las sesiones
+
+Continuar con la preparación de la defensa del proyecto final, mejorar los materiales de presentación y demostración del sistema, y realizar ajustes en la visualización de los mensajes de error en la terminal.
+
+## Actividades realizadas
+
+- **Desarrollo y mejora de las diapositivas de presentación**
+
+Se continuó trabajando en la presentación que se utilizará durante la defensa del proyecto final.
+
+Se revisó y organizó el contenido de las diapositivas, buscando presentar de manera clara el problema abordado, los objetivos, la arquitectura, las tecnologías utilizadas, el funcionamiento del sistema y los resultados obtenidos durante las pruebas.
+
+También se realizaron ajustes en la distribución y presentación de la información para facilitar su comprensión durante la exposición.
+
+- **Preparación de los videos de demostración**
+
+Se trabajó en la preparación de videos que permitan mostrar el funcionamiento del sistema inteligente de gestión de consultas.
+
+El objetivo fue contar con material audiovisual que acompañe la presentación y permita demostrar de forma práctica el procesamiento de las consultas, las respuestas generadas y los resultados obtenidos.
+
+Estos videos servirán como evidencia del funcionamiento de la solución desarrollada y como apoyo durante la defensa.
+
+- **Ajustes en la visualización de errores en la terminal**
+
+Se realizaron modificaciones en los mensajes de impresión de errores del sistema para mejorar la información que se muestra cuando ocurre algún problema durante la ejecución.
+
+Se buscó que los mensajes sean más claros y descriptivos, permitiendo identificar con mayor facilidad qué situación produjo el error y qué aspecto debe revisarse para solucionarlo.
+
+Esta mejora apunta a facilitar las tareas de diagnóstico, depuración y seguimiento del procesamiento, especialmente durante las pruebas y la demostración del sistema.
+
+## Problemas encontrados y resolución
+
+Durante estas sesiones se identificó la necesidad de mejorar la presentación visual y la claridad de los materiales utilizados para explicar el proyecto.
+
+También se consideró importante que los mensajes de error mostrados en la terminal proporcionen información suficiente para comprender qué ocurrió y orientar su resolución.
+
+Para atender estos aspectos, se continuó ajustando las diapositivas, preparando los videos de demostración y mejorando los mensajes de impresión de errores.
+
+## Decisiones y criterios acordados
+
+- Continuar mejorando las diapositivas para lograr una exposición clara y ordenada.
+- Utilizar videos de demostración como complemento de la presentación y evidencia del funcionamiento del sistema.
+- Mantener mensajes de error descriptivos y fáciles de interpretar en la terminal.
+- Procurar que la información presentada durante la defensa sea coherente con la implementación y las pruebas realizadas.
+- Mantener actualizados los materiales y la documentación del proyecto.
+
+## Estado al finalizar las sesiones
+
+Durante los días 12 y 13 de diciembre se avanzó en la preparación de la defensa del proyecto final mediante el trabajo sobre las diapositivas de presentación y los videos de demostración.
+
+Además, se realizaron ajustes en los mensajes de impresión de errores en la terminal, buscando mejorar su claridad y facilitar la identificación de problemas durante la ejecución.
+
+Estas actividades permitieron continuar preparando los materiales necesarios para explicar y demostrar el funcionamiento del sistema, así como mejorar la información disponible para el diagnóstico de errores.
